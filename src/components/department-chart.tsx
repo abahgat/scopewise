@@ -9,7 +9,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, Text, Title } from "@tremor/react";
 import type { DepartmentBreakdown } from "@/lib/types";
 
 type Props = {
@@ -19,7 +18,7 @@ type Props = {
 const DEPT_LABELS: Record<string, string> = {
   SALES: "Sales",
   ENGINEERING: "Engineering",
-  EXEC: "Exec",
+  EXEC: "Executive",
   MARKETING: "Marketing",
   OPERATIONS: "Operations",
   FINANCE: "Finance",
@@ -35,19 +34,19 @@ type TooltipProps = {
   payload?: Array<{ payload: { department: string; kg_per_employee: number; total_kg: number; flight_count: number } }>;
 };
 
-function CustomTooltip({ active, payload }: TooltipProps) {
+function EditorialTooltip({ active, payload }: TooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const row = payload[0].payload;
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white/95 px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900/95">
-      <div className="font-semibold text-zinc-900 dark:text-zinc-50">
+    <div className="bg-paper border border-rule px-3 py-2 font-sans text-xs">
+      <div className="font-display italic text-ink mb-1">
         {DEPT_LABELS[row.department] ?? row.department}
       </div>
-      <div className="mt-1 flex items-center gap-4 text-zinc-600 dark:text-zinc-300">
-        <span>{formatKg(row.kg_per_employee)} / employee</span>
+      <div className="font-mono text-[11px] text-ink-muted tabular-lining">
+        {formatKg(row.kg_per_employee)} / employee
       </div>
-      <div className="text-zinc-500 dark:text-zinc-400">
-        {formatKg(row.total_kg)} total · {row.flight_count.toLocaleString()} flights
+      <div className="font-mono text-[10px] text-ink-faint tabular-lining">
+        {formatKg(row.total_kg)} total · {row.flight_count.toLocaleString()} legs
       </div>
     </div>
   );
@@ -55,12 +54,7 @@ function CustomTooltip({ active, payload }: TooltipProps) {
 
 export function DepartmentChart({ data }: Props) {
   if (!data) {
-    return (
-      <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-        <Title>Emissions per employee by department</Title>
-        <div className="mt-6 h-72 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
-      </Card>
-    );
+    return <div className="h-72 animate-pulse bg-rule-soft/40" />;
   }
 
   const sorted = [...data].sort((a, b) => b.kg_per_employee - a.kg_per_employee);
@@ -70,46 +64,53 @@ export function DepartmentChart({ data }: Props) {
   }));
 
   return (
-    <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-      <div className="flex items-start justify-between">
+    <div className="flex flex-col">
+      <header className="flex items-baseline justify-between gap-4 pb-3">
         <div>
-          <Title>Emissions per employee</Title>
-          <Text className="mt-1 text-zinc-500 dark:text-zinc-400">
-            kg CO₂e per traveler, by department
-          </Text>
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-terracotta">
+            Figure I
+          </span>
+          <h3 className="font-display text-2xl leading-tight text-ink mt-1">
+            Emissions per employee
+          </h3>
+          <p className="font-display text-sm italic text-ink-muted mt-0.5">
+            kilograms of CO₂ equivalent, by business unit
+          </p>
+        </div>
+      </header>
+      <div className="rule-top-soft pt-5">
+        <div className="h-72 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              layout="vertical"
+              margin={{ top: 4, right: 28, bottom: 4, left: 4 }}
+            >
+              <XAxis
+                type="number"
+                tick={{ fill: "var(--chart-axis)", fontSize: 10.5 }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => formatKg(Number(v))}
+              />
+              <YAxis
+                type="category"
+                dataKey="label"
+                tick={{ fill: "var(--chart-label)", fontSize: 12, fontStyle: "italic", fontFamily: "var(--font-display)" }}
+                axisLine={false}
+                tickLine={false}
+                width={104}
+              />
+              <Tooltip cursor={{ fill: "rgba(26, 23, 18, 0.04)" }} content={<EditorialTooltip />} />
+              <Bar dataKey="kg_per_employee" barSize={18}>
+                {chartData.map((_, i) => (
+                  <Cell key={i} fill={i < 2 ? "var(--terracotta)" : i < 4 ? "var(--sage)" : "var(--moss)"} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
-      <div className="mt-6 h-72 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={chartData}
-            layout="vertical"
-            margin={{ top: 4, right: 24, bottom: 4, left: 16 }}
-          >
-            <XAxis
-              type="number"
-              tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={(v) => formatKg(Number(v))}
-            />
-            <YAxis
-              type="category"
-              dataKey="label"
-              tick={{ fill: "var(--chart-label)", fontSize: 12 }}
-              axisLine={false}
-              tickLine={false}
-              width={96}
-            />
-            <Tooltip cursor={{ fill: "rgb(161 161 170 / 0.1)" }} content={<CustomTooltip />} />
-            <Bar dataKey="kg_per_employee" radius={[0, 6, 6, 0]} barSize={22}>
-              {chartData.map((_, i) => (
-                <Cell key={i} fill={i < 2 ? "#10b981" : "#34d399"} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </Card>
+    </div>
   );
 }

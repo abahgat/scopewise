@@ -2,12 +2,9 @@
 
 import { useChat } from "@ai-sdk/react";
 import {
-  Bot,
   Loader2,
-  MessageSquare,
+  PenLine,
   Send,
-  Sparkles,
-  User2,
   Wrench,
   X,
 } from "lucide-react";
@@ -56,7 +53,6 @@ export function ChatDrawer() {
 
   const isStreaming = status === "streaming" || status === "submitted";
 
-  // Close on escape
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -66,14 +62,12 @@ export function ChatDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // Focus the input when opening
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 80);
     }
   }, [open]);
 
-  // Autoscroll to bottom as messages stream
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -101,7 +95,6 @@ export function ChatDrawer() {
 
   const rendered = useMemo(() => {
     return messages.map((m) => {
-      // Prefer parts if available, else fall back to content + toolInvocations
       const parts = m.parts ?? [];
       const hasParts = parts.length > 0;
       return (
@@ -137,22 +130,21 @@ export function ChatDrawer() {
 
   return (
     <>
-      {/* Floating action button */}
+      {/* Floating correspondence affordance — editorial button */}
       <button
         type="button"
-        aria-label="Ask ScopeWise"
+        aria-label="Inquire"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/30 transition hover:-translate-y-0.5 hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-50 dark:focus-visible:ring-offset-zinc-950"
+        className="group fixed bottom-8 right-6 z-40 flex items-center gap-2.5 border border-ink bg-ink px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-paper shadow-[3px_3px_0_var(--rule-soft)] transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0_var(--rule-soft)] sm:right-10"
       >
-        <MessageSquare className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden sm:inline">Ask ScopeWise</span>
-        <span className="inline sm:hidden">Ask</span>
+        <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Inquire</span>
       </button>
 
-      {/* Backdrop (mobile) */}
+      {/* Backdrop */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-zinc-950/30 backdrop-blur-sm sm:bg-transparent sm:backdrop-blur-0"
+          className="fixed inset-0 z-40 bg-ink/20 backdrop-blur-[2px]"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
@@ -161,33 +153,28 @@ export function ChatDrawer() {
       {/* Drawer */}
       <aside
         role="dialog"
-        aria-label="Ask ScopeWise chat"
+        aria-label="Ask ScopeWise"
         aria-modal="true"
-        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col border-l border-zinc-200 bg-white shadow-2xl transition-transform duration-300 ease-out dark:border-zinc-800 dark:bg-zinc-950 ${
+        className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col border-l border-rule bg-paper transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
         {/* Header */}
-        <header className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                Ask ScopeWise
-              </span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                Grounded in Snowflake · Gemini 2.0 Flash
-              </span>
-            </div>
+        <header className="flex items-center justify-between border-b border-rule px-5 py-4">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-ink-faint">
+              Correspondence
+            </span>
+            <span className="font-display text-xl leading-none italic text-ink">
+              Ask Scopewise
+            </span>
           </div>
           <div className="flex items-center gap-1">
             {messages.length > 0 && (
               <button
                 type="button"
                 onClick={clearChat}
-                className="rounded-md px-2 py-1 text-xs text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+                className="border border-rule-soft px-2 py-1 font-mono text-[9px] uppercase tracking-[0.2em] text-ink-muted transition hover:border-ink hover:text-ink"
               >
                 Clear
               </button>
@@ -196,52 +183,55 @@ export function ChatDrawer() {
               type="button"
               aria-label="Close chat"
               onClick={() => setOpen(false)}
-              className="rounded-md p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+              className="p-1.5 text-ink-muted transition hover:text-ink"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </header>
 
-        {/* Messages */}
+        {/* Body */}
         <div
           ref={scrollRef}
-          className="flex-1 space-y-4 overflow-y-auto px-4 py-4"
+          className="flex-1 space-y-5 overflow-y-auto px-5 py-5"
         >
           {!CHAT_ENABLED ? (
-            <div className="space-y-3">
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-                <div className="mb-1.5 font-semibold">Chat disabled in public demo</div>
-                <p className="leading-relaxed">
-                  To keep the Gemini API key safe from abuse, the live chat agent is
-                  switched off here. The walkthrough video in the writeup shows the
-                  full agent loop — tool calls, streaming answers, and the{" "}
-                  <code className="rounded bg-amber-100 px-1 py-0.5 text-[11px] dark:bg-amber-900/50">
+            <div className="space-y-4">
+              <div className="border-l-2 border-terracotta bg-paper-soft px-3.5 py-3">
+                <div className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-terracotta">
+                  Notice
+                </div>
+                <p className="font-display text-base italic leading-snug text-ink">
+                  Correspondence is closed on the public demo.
+                </p>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-ink-muted">
+                  The Gemini agent is disabled here to keep the API key safe. The
+                  walkthrough video accompanying this report shows the full agent loop:
+                  tool calls, streaming prose, and a{" "}
+                  <code className="border border-rule-soft bg-paper px-1 py-[1px] font-mono text-[11px] text-ink">
                     DROP TABLE
                   </code>{" "}
                   refusal.
                 </p>
               </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <div className="border-l border-rule-soft px-3.5 py-2 font-mono text-[10.5px] leading-relaxed text-ink-faint">
                 Run locally with{" "}
-                <code className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
-                  NEXT_PUBLIC_CHAT_ENABLED=1
-                </code>{" "}
-                and a{" "}
-                <code className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
-                  GOOGLE_API_KEY
-                </code>{" "}
-                to try it.
+                <code className="text-ink">NEXT_PUBLIC_CHAT_ENABLED=1</code> and a{" "}
+                <code className="text-ink">GOOGLE_API_KEY</code> to try it.
               </div>
               <div className="opacity-60">
                 <SuggestedQuestions onPick={() => {}} disabled />
               </div>
             </div>
           ) : showSuggestions ? (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
-                Ask about emissions trends, top routes, or cabin-class premiums. Every number is
-                cited from Google TIM via Snowflake.
+            <div className="space-y-5">
+              <div className="border-l-2 border-moss bg-paper-soft px-3.5 py-3">
+                <p className="font-display text-base italic leading-snug text-ink">
+                  Ask about emissions trends, top routes, or the business-class premium.
+                </p>
+                <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-muted">
+                  Every number is cited from Google TIM via Snowflake.
+                </p>
               </div>
               <SuggestedQuestions onPick={onPickSuggestion} />
             </div>
@@ -251,15 +241,15 @@ export function ChatDrawer() {
 
           {status === "submitted" && (
             <MessageBubble role="assistant">
-              <div className="inline-flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                Thinking…
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                Composing
               </div>
             </MessageBubble>
           )}
 
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+            <div className="border-l-2 border-terracotta bg-paper-soft px-3.5 py-3 font-mono text-[11px] leading-relaxed text-terracotta">
               {error.message || "Something went wrong. Please try again."}
             </div>
           )}
@@ -268,10 +258,10 @@ export function ChatDrawer() {
         {/* Input */}
         <form
           onSubmit={onSubmit}
-          className="border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950"
+          className="border-t border-rule px-5 py-4"
         >
           <div className="flex items-end gap-2">
-            <div className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 transition focus-within:border-emerald-400 focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-900 dark:focus-within:border-emerald-700 dark:focus-within:bg-zinc-900">
+            <div className="flex-1 border border-rule bg-paper px-3 py-2 transition focus-within:border-ink">
               <input
                 ref={inputRef}
                 type="text"
@@ -279,20 +269,20 @@ export function ChatDrawer() {
                 onChange={handleInputChange}
                 placeholder={
                   !CHAT_ENABLED
-                    ? "Chat disabled — see walkthrough video"
+                    ? "Chat closed — see walkthrough"
                     : showSuggestions
                     ? SUGGESTED_QUESTIONS[0]
-                    : "Ask a follow-up…"
+                    : "A follow-up inquiry…"
                 }
                 disabled={!CHAT_ENABLED || isStreaming}
-                className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none disabled:opacity-60 dark:text-zinc-50 dark:placeholder:text-zinc-500"
+                className="w-full bg-transparent font-display text-[15px] italic text-ink placeholder:text-ink-faint focus:outline-none disabled:opacity-60"
               />
             </div>
             <button
               type="submit"
               disabled={!CHAT_ENABLED || !input.trim() || isStreaming}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-zinc-950"
-              aria-label="Send message"
+              className="flex h-[42px] w-[42px] items-center justify-center border border-ink bg-ink text-paper transition hover:bg-moss hover:border-moss disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Send"
             >
               {isStreaming ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -301,8 +291,8 @@ export function ChatDrawer() {
               )}
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-zinc-400 dark:text-zinc-500">
-            Press <kbd className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[10px] dark:bg-zinc-800">Esc</kbd> to close
+          <p className="mt-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-faint">
+            Press <kbd className="border border-rule-soft px-1 py-[1px] font-mono text-[9px]">Esc</kbd> to close
           </p>
         </form>
       </aside>
@@ -319,22 +309,15 @@ function MessageBubble({
 }) {
   const isUser = role === "user";
   return (
-    <div className={`flex items-start gap-2 ${isUser ? "flex-row-reverse" : ""}`}>
+    <div className={`flex flex-col gap-1.5 ${isUser ? "items-end" : "items-start"}`}>
+      <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-ink-faint">
+        {isUser ? "— you" : "— ScopeWise"}
+      </span>
       <div
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+        className={`max-w-[92%] space-y-1.5 text-[14px] leading-relaxed ${
           isUser
-            ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-        }`}
-        aria-hidden="true"
-      >
-        {isUser ? <User2 className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-      </div>
-      <div
-        className={`max-w-[86%] space-y-1.5 rounded-2xl px-3.5 py-2.5 text-sm ${
-          isUser
-            ? "rounded-tr-sm bg-emerald-600 text-white"
-            : "rounded-tl-sm bg-zinc-100 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
+            ? "border-r-2 border-ink bg-paper-soft px-3.5 py-2.5 text-ink"
+            : "border-l-2 border-moss bg-paper-soft px-3.5 py-2.5 text-ink"
         }`}
       >
         {children}
@@ -345,10 +328,9 @@ function MessageBubble({
 
 function TextContent({ text }: { text: string }) {
   if (!text) return null;
-  // Loose markdown-ish rendering: split into paragraphs, preserve line breaks
   const paragraphs = text.split(/\n{2,}/);
   return (
-    <div className="space-y-2 whitespace-pre-wrap break-words leading-relaxed">
+    <div className="space-y-2 whitespace-pre-wrap break-words">
       {paragraphs.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
@@ -367,16 +349,16 @@ function ToolChip({
   const isPending = state !== "result";
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1.5 border px-2 py-[3px] font-mono text-[10px] uppercase tracking-[0.18em] ${
         isDone
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-          : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+          ? "border-moss/60 bg-paper text-moss"
+          : "border-terracotta/60 bg-paper text-terracotta"
       }`}
     >
       {isPending ? (
-        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+        <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
       ) : (
-        <Wrench className="h-3 w-3" aria-hidden="true" />
+        <Wrench className="h-2.5 w-2.5" aria-hidden="true" />
       )}
       <span>
         {toolLabel(name)}

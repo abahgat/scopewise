@@ -1,25 +1,33 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
+  variable: "--font-sans",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "ScopeWise — Scope 3 flight emissions, powered by Google TIM",
+  title: "ScopeWise — Corporate Scope 3 Air Travel Report",
   description:
-    "Agentic Scope 3 Category 6 emissions dashboard — synthetic corporate trips, real emissions from Google's Travel Impact Model.",
+    "An annual-report-style dashboard for Scope 3 Category 6 business-travel emissions. Synthetic corporate trips, emissions from Google's Travel Impact Model.",
   openGraph: {
-    title: "ScopeWise — Scope 3 flight emissions, powered by Google TIM",
+    title: "ScopeWise — Corporate Scope 3 Air Travel Report",
     description:
-      "Synthetic corporate trips, real emissions. An agentic dashboard for business-travel carbon reporting.",
+      "Synthetic corporate trips, real emissions. Powered by Google's Travel Impact Model.",
     type: "website",
   },
 };
@@ -32,9 +40,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
+      <body className="min-h-full flex flex-col bg-paper text-ink selection:bg-moss/20">
         {children}
       </body>
     </html>

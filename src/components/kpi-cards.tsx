@@ -1,113 +1,166 @@
 "use client";
 
-import { Card, Metric, Text, Badge } from "@tremor/react";
-import { ArrowDownRight, ArrowUpRight, Plane, Users, Globe2, TrendingUp } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { KpiResponse } from "@/lib/types";
 
 type Props = {
   data: KpiResponse | null;
 };
 
+/**
+ * Count-up for a number. Respects prefers-reduced-motion.
+ */
+function useCountUp(target: number, duration = 900): number {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      // easeOutCubic
+      const eased = 1 - Math.pow(1 - t, 3);
+      setValue(target * eased);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return value;
+}
+
 function formatNumber(n: number, digits = 0): string {
-  return n.toLocaleString(undefined, {
+  return n.toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
-function SkeletonCard() {
+/**
+ * A single secondary statistic — smaller, rule-separated.
+ */
+function StatCell({
+  eyebrow,
+  value,
+  suffix,
+  caption,
+  accent,
+}: {
+  eyebrow: string;
+  value: string;
+  suffix?: string;
+  caption: string;
+  accent?: "moss" | "terracotta" | "sky";
+}) {
+  const accentColor =
+    accent === "terracotta" ? "text-terracotta" : accent === "sky" ? "text-sky" : "text-moss";
   return (
-    <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-      <div className="flex items-center justify-between">
-        <div className="h-4 w-24 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-5 w-5 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+    <div className="flex flex-col gap-2 py-4 first:pl-0 sm:pl-6 sm:first:pl-0">
+      <span className={`font-mono text-[10px] uppercase tracking-[0.2em] ${accentColor}`}>
+        {eyebrow}
+      </span>
+      <div className="flex items-baseline gap-1.5">
+        <span className="font-display text-[2.4rem] leading-none tracking-tight text-ink tabular-lining">
+          {value}
+        </span>
+        {suffix && (
+          <span className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+            {suffix}
+          </span>
+        )}
       </div>
-      <div className="mt-3 h-8 w-32 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-      <div className="mt-2 h-3 w-40 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-    </Card>
+      <span className="max-w-[26ch] text-[11px] leading-snug text-ink-faint">{caption}</span>
+    </div>
+  );
+}
+
+function SkeletonHero() {
+  return (
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="space-y-4">
+        <div className="h-3 w-40 animate-pulse bg-rule-soft" />
+        <div className="h-24 w-72 animate-pulse bg-rule-soft" />
+        <div className="h-3 w-52 animate-pulse bg-rule-soft" />
+      </div>
+      <div className="grid grid-cols-3 divide-x divide-rule-soft">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="space-y-3 px-4 py-4 first:pl-0">
+            <div className="h-3 w-20 animate-pulse bg-rule-soft" />
+            <div className="h-8 w-24 animate-pulse bg-rule-soft" />
+            <div className="h-3 w-32 animate-pulse bg-rule-soft" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export function KpiCards({ data }: Props) {
-  if (!data) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
-    );
-  }
+  const totalVal = useCountUp(data?.totalTCO2e ?? 0);
+  if (!data) return <SkeletonHero />;
 
   const trendPositive = data.trendPct >= 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-        <div className="flex items-center justify-between">
-          <Text className="text-zinc-500 dark:text-zinc-400">Total emissions (18mo)</Text>
-          <Globe2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-14">
+      {/* Hero number — massive, serif, with corner brackets & tiny marginalia */}
+      <div className="reveal reveal-1">
+        <div className="flex items-start gap-4">
+          <div className="flex flex-col gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-terracotta">
+              Total disclosed emissions · 18 months
+            </span>
+            <div className="flex items-end gap-3 leading-[0.9]">
+              <span className="font-display text-[clamp(5rem,12vw,10rem)] tracking-tight text-ink tabular-lining">
+                {formatNumber(totalVal, 1)}
+              </span>
+              <span className="mb-3 flex flex-col gap-0.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
+                  Units
+                </span>
+                <span className="font-display text-lg italic text-ink-muted">
+                  tonnes CO₂e
+                </span>
+              </span>
+            </div>
+            <p className="mt-1 max-w-[42ch] font-display text-base italic leading-snug text-ink-muted">
+              Every figure derived from Google&apos;s Travel Impact Model —{" "}
+              <span className="not-italic text-ink">specific-flight estimates, no fallbacks.</span>
+            </p>
+          </div>
         </div>
-        <Metric className="mt-2">
-          {formatNumber(data.totalTCO2e, 1)}
-          <span className="ml-1 text-base font-medium text-zinc-500 dark:text-zinc-400">
-            tCO₂e
-          </span>
-        </Metric>
-        <Text className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          All rows sourced from Google TIM
-        </Text>
-      </Card>
+      </div>
 
-      <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-        <div className="flex items-center justify-between">
-          <Text className="text-zinc-500 dark:text-zinc-400">Per-employee avg</Text>
-          <Users className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <Metric className="mt-2">
-          {formatNumber(data.perEmployeeAvg, 2)}
-          <span className="ml-1 text-base font-medium text-zinc-500 dark:text-zinc-400">
-            tCO₂e
-          </span>
-        </Metric>
-        <Text className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Across all active travelers
-        </Text>
-      </Card>
-
-      <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-        <div className="flex items-center justify-between">
-          <Text className="text-zinc-500 dark:text-zinc-400">Trend vs prior period</Text>
-          <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <Metric>
-            {trendPositive ? "+" : ""}
-            {data.trendPct.toFixed(1)}%
-          </Metric>
-          <Badge
-            color={trendPositive ? "red" : "emerald"}
-            icon={trendPositive ? ArrowUpRight : ArrowDownRight}
-          >
-            {trendPositive ? "Up" : "Down"}
-          </Badge>
-        </div>
-        <Text className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Last 9mo vs prior 9mo
-        </Text>
-      </Card>
-
-      <Card className="ring-1 ring-zinc-200 dark:ring-zinc-800">
-        <div className="flex items-center justify-between">
-          <Text className="text-zinc-500 dark:text-zinc-400">Flights booked</Text>
-          <Plane className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <Metric className="mt-2">{formatNumber(data.flightCount)}</Metric>
-        <Text className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          Individual trip legs, 18 months
-        </Text>
-      </Card>
+      {/* Three rule-separated secondary stats */}
+      <div className="reveal reveal-2 grid grid-cols-1 divide-y divide-rule-soft sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <StatCell
+          eyebrow="Per-employee avg"
+          value={formatNumber(data.perEmployeeAvg, 2)}
+          suffix="tCO₂e"
+          caption="Weighted across all active travellers in the reporting window."
+          accent="moss"
+        />
+        <StatCell
+          eyebrow={`Trend · 9mo`}
+          value={`${trendPositive ? "+" : ""}${formatNumber(data.trendPct, 1)}`}
+          suffix="%"
+          caption={
+            trendPositive
+              ? "Increase versus the prior nine-month window."
+              : "Reduction versus the prior nine-month window."
+          }
+          accent={trendPositive ? "terracotta" : "moss"}
+        />
+        <StatCell
+          eyebrow="Flight legs"
+          value={formatNumber(data.flightCount)}
+          caption="Individual Scope 3 trip segments enriched via TIM."
+          accent="sky"
+        />
+      </div>
     </div>
   );
 }

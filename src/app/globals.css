@@ -1,78 +1,306 @@
 @import "tailwindcss";
 
-/* Tailwind v4 default for `dark:` is @media (prefers-color-scheme: dark),
-   which matches the OS/devtools color scheme. Do not override with a class
-   variant unless also adding a ThemeProvider that toggles the .dark class. */
+/* =============================================================================
+   ScopeWise — editorial / annual-report aesthetic
+   Cream paper surfaces, ink text, moss + terracotta accents, hairline rules,
+   serif display (Instrument Serif) + sans body (Geist) + tabular mono (JetBrains).
+   Light mode evokes printed-report paper; dark mode evokes pressroom ink.
+   ============================================================================= */
 
 :root {
   color-scheme: light dark;
-  --background: #fafafa;
-  --foreground: #18181b;
-  --chart-axis: #71717a;        /* zinc-500 — readable in light mode */
-  --chart-label: #52525b;       /* zinc-600 — a touch stronger for category labels */
-  --chart-grid: rgb(161 161 170 / 0.2);
-  --surface-card: #ffffff;
-  --surface-card-border: rgb(228 228 231);   /* zinc-200 */
+
+  /* Surfaces */
+  --paper: #f4efe2;             /* warm cream, primary surface */
+  --paper-soft: #ece6d4;        /* recessed panels / hover */
+  --paper-deep: #e3dcc4;        /* section bands */
+
+  /* Text */
+  --ink: #1a1712;               /* body text, not pure black */
+  --ink-muted: #4f483c;         /* secondary */
+  --ink-faint: #8a8271;         /* captions / marginalia */
+
+  /* Rules & borders */
+  --rule: #1a1712;              /* thin hairline separators (use opacity) */
+  --rule-soft: #c9c0a6;         /* ghosted rules, rows */
+
+  /* Accents */
+  --moss: #2a4d34;              /* primary — dark moss green */
+  --moss-ink: #1b3223;          /* darker moss */
+  --sage: #6b7c40;              /* secondary green */
+  --terracotta: #a8472a;        /* alarm / high-emission */
+  --oxblood: #6f1d1b;           /* extreme alarm */
+  --gold: #c5a572;              /* warm highlight */
+  --sky: #3f5d72;               /* cool contrast */
+
+  /* Chart palette — earthy, editorial */
+  --chart-axis: #5a4e38;        /* axis ticks */
+  --chart-label: #2e2819;       /* category labels */
+  --chart-grid: rgba(26, 23, 18, 0.08);
+
+  /* Cabin classes, progressively costlier → earthier / hotter */
+  --class-economy: #87a37b;
+  --class-premium: #c5a572;
+  --class-business: #a8472a;
+  --class-first: #6f1d1b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
-    --foreground: #f4f4f5;
-    --chart-axis: #a1a1aa;      /* zinc-400 — AA contrast on near-black */
-    --chart-label: #d4d4d8;     /* zinc-300 — strong category label */
-    --chart-grid: rgb(161 161 170 / 0.15);
-    --surface-card: #18181b;    /* zinc-900 — card pops off bg-zinc-950 */
-    --surface-card-border: rgb(39 39 42);     /* zinc-800 */
+    --paper: #14120e;           /* pressroom ink */
+    --paper-soft: #1e1b15;
+    --paper-deep: #25211a;
+
+    --ink: #ecdcb6;             /* warm bone */
+    --ink-muted: #b8a986;
+    --ink-faint: #8a7e60;
+
+    --rule: #ecdcb6;
+    --rule-soft: #3c362a;
+
+    --moss: #95b089;
+    --moss-ink: #c1d4b6;
+    --sage: #a9b57c;
+    --terracotta: #d77a4e;
+    --oxblood: #b35454;
+    --gold: #e2c38f;
+    --sky: #8fb0c4;
+
+    --chart-axis: #b8a986;
+    --chart-label: #d7c6a0;
+    --chart-grid: rgba(236, 220, 182, 0.08);
+
+    --class-economy: #a9b57c;
+    --class-premium: #e2c38f;
+    --class-business: #d77a4e;
+    --class-first: #b35454;
   }
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-soft: var(--paper-soft);
+  --color-paper-deep: var(--paper-deep);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-moss: var(--moss);
+  --color-moss-ink: var(--moss-ink);
+  --color-sage: var(--sage);
+  --color-terracotta: var(--terracotta);
+  --color-oxblood: var(--oxblood);
+  --color-gold: var(--gold);
+  --color-sky: var(--sky);
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), ui-serif, Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 
-html,
+/* =============================================================================
+   Base
+   ============================================================================= */
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "ss01", "cv01";
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  font-family: var(--font-sans);
+  /* Subtle paper grain — SVG noise, works at any zoom */
+  background-image:
+    radial-gradient(ellipse 800px 400px at 15% -10%, rgba(42, 77, 52, 0.04), transparent 60%),
+    radial-gradient(ellipse 600px 400px at 95% 10%, rgba(168, 71, 42, 0.035), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.18 0 0 0 0 0.12 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
 }
 
-body {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image:
+      radial-gradient(ellipse 800px 400px at 15% -10%, rgba(149, 176, 137, 0.05), transparent 60%),
+      radial-gradient(ellipse 600px 400px at 95% 10%, rgba(215, 122, 78, 0.04), transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.87 0 0 0 0 0.70 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 }
 
-/* Recharts tooltip theming — defaults don't adapt to color scheme, so set
-   values that work on both and skew darker for dark mode readability. */
+/* =============================================================================
+   Typography utilities
+   ============================================================================= */
+
+.font-display {
+  font-family: var(--font-display);
+  font-feature-settings: "liga", "dlig", "ss01";
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum", "zero", "cv01";
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv01";
+}
+
+.tabular-old {
+  font-feature-settings: "tnum", "onum", "lnum";
+  font-variant-numeric: tabular-nums oldstyle-nums;
+}
+
+.tabular-lining {
+  font-feature-settings: "tnum", "lnum";
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Small caps for labels */
+.smallcaps {
+  font-feature-settings: "smcp", "c2sc", "tnum";
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+}
+
+/* =============================================================================
+   Rules (editorial hairlines)
+   ============================================================================= */
+
+.rule-top {
+  border-top: 1px solid var(--rule);
+  opacity: 1;
+}
+.rule-bottom {
+  border-bottom: 1px solid var(--rule);
+}
+.rule-top-soft {
+  border-top: 1px solid var(--rule-soft);
+}
+.rule-bottom-soft {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+/* Double rule — classic editorial marker */
+.rule-double-top {
+  border-top: 3px double var(--rule);
+}
+
+/* =============================================================================
+   Staggered entrance — one orchestrated load reveal
+   ============================================================================= */
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  animation: reveal-up 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.reveal-1 { animation-delay: 40ms; }
+.reveal-2 { animation-delay: 160ms; }
+.reveal-3 { animation-delay: 280ms; }
+.reveal-4 { animation-delay: 400ms; }
+.reveal-5 { animation-delay: 520ms; }
+.reveal-6 { animation-delay: 640ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-1,
+  .reveal-2,
+  .reveal-3,
+  .reveal-4,
+  .reveal-5,
+  .reveal-6 {
+    animation: none;
+  }
+}
+
+/* =============================================================================
+   Recharts — strip the SaaS look, embrace editorial
+   ============================================================================= */
+
 .recharts-default-tooltip {
-  background-color: rgb(255 255 255 / 0.98) !important;
-  border: 1px solid rgb(228 228 231) !important;
-  border-radius: 0.5rem !important;
-  color: #18181b !important;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08) !important;
+  background-color: var(--paper) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  color: var(--ink) !important;
+  box-shadow: 4px 4px 0 var(--rule-soft) !important;
+  padding: 8px 12px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.8125rem !important;
 }
 .recharts-tooltip-label {
-  color: #52525b !important;
-  font-size: 0.75rem !important;
+  font-family: var(--font-display) !important;
+  color: var(--ink) !important;
+  font-size: 0.9rem !important;
+  font-style: italic !important;
+  margin-bottom: 4px !important;
 }
-@media (prefers-color-scheme: dark) {
-  .recharts-default-tooltip {
-    background-color: rgb(24 24 27 / 0.98) !important;
-    border: 1px solid rgb(63 63 70) !important;
-    color: #fafafa !important;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.5) !important;
-  }
-  .recharts-tooltip-label {
-    color: #a1a1aa !important;
-  }
+.recharts-cartesian-axis-tick-value tspan {
+  font-family: var(--font-mono) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.02em !important;
 }
 
-/* Hide the default number input spinner */
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+/* =============================================================================
+   Scrollbar — quiet and editorial
+   ============================================================================= */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rule-soft);
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-faint);
+}
+
+/* =============================================================================
+   Decorative utilities
+   ============================================================================= */
+
+/* Progress-bar fill used in top-routes; subtle for editorial feel */
+.fill-terracotta { background-color: var(--terracotta); }
+.fill-moss { background-color: var(--moss); }
+.fill-sage { background-color: var(--sage); }
+.fill-gold { background-color: var(--gold); }
+
+/* Corner brackets — frames a hero number without a box */
+.corner-brackets {
+  position: relative;
+}
+.corner-brackets::before,
+.corner-brackets::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--rule);
+}
+.corner-brackets::before {
+  top: -6px;
+  left: -10px;
+  border-right: none;
+  border-bottom: none;
+}
+.corner-brackets::after {
+  bottom: -6px;
+  right: -10px;
+  border-left: none;
+  border-top: none;
 }

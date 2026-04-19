@@ -49,21 +49,15 @@ export default function Home() {
     let cancelled = false;
     (async () => {
       const [kpis, departments, timeseries, topRoutes] = await Promise.all([
-        fetchOrFallback<KpiResponse>(
-          "/api/dashboard/kpis",
-          () => fixtureAggregations.kpis()
+        fetchOrFallback<KpiResponse>("/api/dashboard/kpis", () => fixtureAggregations.kpis()),
+        fetchOrFallback<DepartmentBreakdown>("/api/dashboard/departments", () =>
+          fixtureAggregations.departmentBreakdown()
         ),
-        fetchOrFallback<DepartmentBreakdown>(
-          "/api/dashboard/departments",
-          () => fixtureAggregations.departmentBreakdown()
+        fetchOrFallback<TimeSeriesPoint[]>("/api/dashboard/timeseries", () =>
+          fixtureAggregations.timeseries()
         ),
-        fetchOrFallback<TimeSeriesPoint[]>(
-          "/api/dashboard/timeseries",
-          () => fixtureAggregations.timeseries()
-        ),
-        fetchOrFallback<TopRoute[]>(
-          "/api/dashboard/top-routes?limit=10",
-          () => fixtureAggregations.topRoutes(10)
+        fetchOrFallback<TopRoute[]>("/api/dashboard/top-routes?limit=10", () =>
+          fixtureAggregations.topRoutes(10)
         ),
       ]);
 
@@ -86,67 +80,151 @@ export default function Home() {
     <>
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        {/* Hero */}
-        <section className="mb-10">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                Earth Day 2026 · Scope 3 Cat 6
-              </span>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
-                Corporate flight emissions, grounded in real numbers.
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-zinc-300 sm:text-base">
-                Synthetic corporate trips, enriched with Google&apos;s{" "}
-                <a
-                  className="underline decoration-emerald-500/60 decoration-2 underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-400"
-                  href="https://developers.google.com/travel/impact-model"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Travel Impact Model
-                </a>
-                . Every number on this page is a specific-flight TIM estimate — no fallbacks.
-              </p>
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 pb-24 pt-10 sm:px-10 lg:px-14">
+        {/* ==========================================================================
+            Standfirst — the editorial opening: tiny eyebrow, big italic thesis
+           ========================================================================== */}
+        <section className="reveal grid grid-cols-1 gap-10 pb-14 lg:grid-cols-[minmax(0,0.35fr)_minmax(0,1fr)] lg:gap-16">
+          <aside className="flex flex-col gap-3">
+            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-moss">
+              Cover Feature · Scope 3 · Cat. 6
+            </span>
+            <div className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+              <span>Reporting window</span>
+              <span className="text-ink-muted tabular-lining">Oct 2024 — Mar 2026</span>
+            </div>
+            <div className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+              <span>Methodology</span>
+              <span className="text-ink-muted">computeScope3FlightEmissions</span>
             </div>
             {state.usingFallback && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">
-                Showing fixture data — live API unavailable
+              <div className="mt-2 border-l-2 border-terracotta bg-paper-soft px-2.5 py-2 font-mono text-[10px] uppercase tracking-wider text-terracotta">
+                Fixture data · live API unreachable
               </div>
             )}
+          </aside>
+
+          <div>
+            <h1 className="font-display text-[clamp(2.5rem,5vw,4.25rem)] leading-[1.02] tracking-tight text-ink">
+              A ledger of{" "}
+              <span className="italic text-moss">every flight</span> this
+              <br className="hidden sm:inline" />
+              company has booked, and what each one costs the atmosphere.
+            </h1>
+            <p className="mt-6 max-w-[64ch] font-display text-xl italic leading-snug text-ink-muted">
+              The trips below are synthetic. The emissions attached to them are not —
+              every kilogram was returned by Google&apos;s Travel Impact Model under its
+              specific-flight contract, with no fallback tiers.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-faint">
+              <span>2,000 legs</span>
+              <span className="text-rule-soft">·</span>
+              <span>180 travellers</span>
+              <span className="text-rule-soft">·</span>
+              <span>365 flight numbers</span>
+              <span className="text-rule-soft">·</span>
+              <span>42 carriers</span>
+            </div>
           </div>
         </section>
 
-        {/* KPIs */}
-        <section className="mb-10">
+        <div className="rule-double-top" />
+
+        {/* ==========================================================================
+            § I — Headline numbers
+           ========================================================================== */}
+        <section className="py-14">
+          <header className="mb-10 flex items-baseline gap-4">
+            <span className="font-display text-3xl italic text-terracotta">§ I</span>
+            <h2 className="font-display text-2xl text-ink">Headline figures</h2>
+            <span className="flex-1 h-px bg-rule" />
+          </header>
           <KpiCards data={state.kpis} />
         </section>
 
-        {/* Department + Timeline */}
-        <section className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <DepartmentChart data={state.departments} />
-          </div>
-          <div className="lg:col-span-3">
-            <EmissionsTimeline data={state.timeseries} />
+        <div className="rule-top" />
+
+        {/* ==========================================================================
+            § II — Breakdown + timeline, asymmetric two-column
+           ========================================================================== */}
+        <section className="py-14">
+          <header className="mb-10 flex items-baseline gap-4">
+            <span className="font-display text-3xl italic text-terracotta">§ II</span>
+            <h2 className="font-display text-2xl text-ink">Where the emissions concentrate</h2>
+            <span className="flex-1 h-px bg-rule" />
+          </header>
+
+          <div className="reveal reveal-3 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-5">
+              <DepartmentChart data={state.departments} />
+            </div>
+            <div className="lg:col-span-7">
+              <EmissionsTimeline data={state.timeseries} />
+            </div>
           </div>
         </section>
 
-        {/* Top routes */}
-        <section className="mb-14">
-          <TopRoutesTable data={state.topRoutes} />
+        <div className="rule-top" />
+
+        {/* ==========================================================================
+            § III — Routes ledger
+           ========================================================================== */}
+        <section className="py-14">
+          <header className="mb-10 flex items-baseline gap-4">
+            <span className="font-display text-3xl italic text-terracotta">§ III</span>
+            <h2 className="font-display text-2xl text-ink">The heaviest routes</h2>
+            <span className="flex-1 h-px bg-rule" />
+          </header>
+          <div className="reveal reveal-4">
+            <TopRoutesTable data={state.topRoutes} />
+          </div>
         </section>
 
-        {/* Footer note */}
-        <footer className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-zinc-200 pt-6 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400 sm:flex-row">
-          <span>
-            Data stored in Snowflake · Emissions from Google TIM · Chat agent: Gemini 2.0 Flash
-          </span>
-          <span>
-            ScopeWise &middot; DEV.to Earth Day Weekend Challenge 2026
-          </span>
+        <div className="rule-double-top" />
+
+        {/* ==========================================================================
+            Colophon — provenance & sources
+           ========================================================================== */}
+        <footer className="grid grid-cols-1 gap-10 pt-12 text-[11px] leading-relaxed text-ink-muted sm:grid-cols-3">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+              Colophon
+            </span>
+            <p className="mt-2 font-display text-sm italic text-ink-muted">
+              Set in <span className="not-italic text-ink">Instrument Serif</span>,{" "}
+              <span className="not-italic text-ink">Geist</span>, and{" "}
+              <span className="not-italic text-ink">JetBrains Mono</span>. Published as part
+              of the DEV.to Weekend Challenge, Earth Day edition, 2026.
+            </p>
+          </div>
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+              Sources
+            </span>
+            <ul className="mt-2 space-y-1 font-mono text-[11px] leading-normal">
+              <li>
+                <a
+                  href="https://developers.google.com/travel/impact-model"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="border-b border-rule-soft text-ink hover:border-ink"
+                >
+                  Google TIM v1 · computeScope3FlightEmissions
+                </a>
+              </li>
+              <li className="text-ink-muted">Snowflake · COMPUTE_WH / SCOPEWISE.PUBLIC</li>
+              <li className="text-ink-muted">Gemini 2.0 Flash · Vercel AI SDK</li>
+            </ul>
+          </div>
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+              Note
+            </span>
+            <p className="mt-2 font-display text-sm italic text-ink-muted">
+              Employee identities and trip bookings are generated with a fixed seed.
+              Emissions numbers are authoritative.
+            </p>
+          </div>
         </footer>
       </main>
 
