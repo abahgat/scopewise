@@ -15,6 +15,7 @@ import {
   fixtureAggregations,
   fixtureTrips,
 } from '@/lib/mocks/fixture-helpers';
+import { filterInsightsByCategory, getInsights } from '@/lib/insights';
 import type {
   ChartId,
   ChartSlice,
@@ -263,6 +264,31 @@ export const tools = {
         dept_avg: +row.kg_per_employee.toFixed(1),
         company_avg: +companyAvg.toFixed(1),
         delta_pct: +delta.toFixed(1),
+      };
+    },
+  }),
+
+  get_insights: tool({
+    description:
+      'Return ScopeWise policy-intervention insights (actual vs cabin-agnostic TIM baseline). Each insight names a category, a narrative, and an estimated annual impact in tCO2e. Optionally filter by category. Use this over run_sql for "what should we change / biggest opportunities" questions.',
+    parameters: z.object({
+      category: z
+        .enum([
+          'HIGH_RATIO_ROUTE',
+          'DEPT_BUSINESS_OVERUSE',
+          'UNDERUSED_ECONOMY_OPPORTUNITY',
+          'SHORT_HAUL_UPGRADE_PATTERN',
+        ])
+        .optional()
+        .describe('If set, return only insights in this category.'),
+    }),
+    execute: async ({ category }) => {
+      const all = await getInsights();
+      const filtered = filterInsightsByCategory(all, category);
+      return {
+        source: 'Google TIM (specific-flight vs typical-flight models)',
+        count: filtered.length,
+        insights: filtered,
       };
     },
   }),
