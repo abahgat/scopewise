@@ -55,7 +55,13 @@ export interface EnrichedTrip extends RawTrip {
   emissions_kg_co2e: number;
   emissions_source: EmissionsSource;
   tim_model_version: string;
-  enriched_at: string;       // ISO timestamp
+  enriched_at: string;                        // ISO timestamp
+  /**
+   * Cabin-agnostic baseline from `computeTypicalFlightEmissions`.
+   * Null when Google has no typical data for the route.
+   * Optional to keep older fixture/data valid during migration.
+   */
+  typical_emissions_kg_co2e?: number | null;
 }
 
 export interface KpiResponse {
@@ -87,6 +93,42 @@ export interface TopRoute {
   flights: number;
   total_kg: number;
   pct_of_total: number;
+  /** Avg ratio of actual vs cabin-agnostic typical; null when typical unavailable for any leg. */
+  avg_ratio?: number | null;
+}
+
+/** Per-trip actual vs typical comparison (null ratio when typical is missing for the route). */
+export interface TripDelta extends EnrichedTrip {
+  typical_emissions_kg_co2e: number | null;
+  ratio: number | null;
+}
+
+/** Per-route aggregate for the baseline-comparison table. */
+export interface RouteDelta {
+  origin: string;
+  destination: string;
+  flights: number;
+  total_actual_kg: number;
+  total_typical_kg: number;
+  avg_ratio: number;
+  pct_of_total: number;
+}
+
+export type InsightCategory =
+  | 'HIGH_RATIO_ROUTE'
+  | 'DEPT_BUSINESS_OVERUSE'
+  | 'UNDERUSED_ECONOMY_OPPORTUNITY'
+  | 'SHORT_HAUL_UPGRADE_PATTERN';
+
+export interface Insight {
+  id: string;
+  category: InsightCategory;
+  title: string;
+  narrative: string;
+  impact_tco2e: number;    // estimated annualized savings
+  impact_pct: number;      // share of current emissions addressed
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  evidence_query?: string; // SQL view / aggregation that produced the insight
 }
 
 /** Chart identifiers for the agent's explain_chart tool. */
