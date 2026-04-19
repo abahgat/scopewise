@@ -1,0 +1,15 @@
+graph LR
+  Catalog[data/real_flights.json<br/>365 flights] -->|curate| TIM1[Google TIM API]
+  TIM1 -->|validate TIM_SPECIFIC| Catalog
+  Catalog --> Gen[generate-trips.ts]
+  Gen -->|2000 rows| Raw[raw_trips.csv]
+  Raw --> Enrich[enrich-emissions.ts]
+  Enrich -->|computeScope3FlightEmissions| TIM2[Google TIM API]
+  TIM2 --> Enrich
+  Enrich -->|TIM_SPECIFIC only<br/>or fail| Loaded[Snowflake<br/>ENRICHED_TRIPS]
+  Loaded --> Views[V_EXEC_SUMMARY<br/>V_DEPT_EMISSIONS_MONTHLY<br/>V_TOP_ROUTES<br/>V_CLASS_BREAKDOWN_MONTHLY]
+  Views --> API[Next.js API routes]
+  API --> Dashboard[Tremor + Recharts dashboard]
+  API --> Chat[Gemini 2.0 Flash<br/>Vercel AI SDK]
+  Chat -.tool calls.-> Tools[run_sql / get_top_routes<br/>get_department_breakdown<br/>compare_to_benchmark<br/>explain_chart]
+  Tools --> Views
