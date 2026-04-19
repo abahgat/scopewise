@@ -33,6 +33,8 @@ function toolLabel(name: string): string {
   return TOOL_LABELS[name] ?? name;
 }
 
+const CHAT_ENABLED = process.env.NEXT_PUBLIC_CHAT_ENABLED === "1";
+
 export function ChatDrawer() {
   const [open, setOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -206,7 +208,36 @@ export function ChatDrawer() {
           ref={scrollRef}
           className="flex-1 space-y-4 overflow-y-auto px-4 py-4"
         >
-          {showSuggestions ? (
+          {!CHAT_ENABLED ? (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                <div className="mb-1.5 font-semibold">Chat disabled in public demo</div>
+                <p className="leading-relaxed">
+                  To keep the Gemini API key safe from abuse, the live chat agent is
+                  switched off here. The walkthrough video in the writeup shows the
+                  full agent loop — tool calls, streaming answers, and the{" "}
+                  <code className="rounded bg-amber-100 px-1 py-0.5 text-[11px] dark:bg-amber-900/50">
+                    DROP TABLE
+                  </code>{" "}
+                  refusal.
+                </p>
+              </div>
+              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                Run locally with{" "}
+                <code className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
+                  NEXT_PUBLIC_CHAT_ENABLED=1
+                </code>{" "}
+                and a{" "}
+                <code className="rounded bg-zinc-200 px-1 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
+                  GOOGLE_API_KEY
+                </code>{" "}
+                to try it.
+              </div>
+              <div className="opacity-60">
+                <SuggestedQuestions onPick={() => {}} disabled />
+              </div>
+            </div>
+          ) : showSuggestions ? (
             <div className="space-y-4">
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
                 Ask about emissions trends, top routes, or cabin-class premiums. Every number is
@@ -247,17 +278,19 @@ export function ChatDrawer() {
                 value={input}
                 onChange={handleInputChange}
                 placeholder={
-                  showSuggestions
+                  !CHAT_ENABLED
+                    ? "Chat disabled — see walkthrough video"
+                    : showSuggestions
                     ? SUGGESTED_QUESTIONS[0]
                     : "Ask a follow-up…"
                 }
-                disabled={isStreaming}
+                disabled={!CHAT_ENABLED || isStreaming}
                 className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none disabled:opacity-60 dark:text-zinc-50 dark:placeholder:text-zinc-500"
               />
             </div>
             <button
               type="submit"
-              disabled={!input.trim() || isStreaming}
+              disabled={!CHAT_ENABLED || !input.trim() || isStreaming}
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-zinc-950"
               aria-label="Send message"
             >

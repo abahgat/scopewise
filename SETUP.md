@@ -88,6 +88,25 @@ npx vercel --prod
 
 (Leave `USE_MOCK_DATA` unset in production.)
 
+### Chat gate
+
+The Gemini chat endpoint is gated by `NEXT_PUBLIC_CHAT_ENABLED`. Default is
+**disabled** — the API returns 503 and the drawer renders a graceful "Chat
+disabled in public demo" panel. To expose live chat in production:
+
+```bash
+npx vercel env add NEXT_PUBLIC_CHAT_ENABLED production   # enter: 1
+npx vercel --prod                                         # redeploy required
+```
+
+To disable it later, change the env var back to `0` (or remove it) and
+redeploy — the flag is baked into the client bundle at build time.
+
+**Recommendation for the DEV.to submission:** leave it off. The walkthrough
+video carries the Gemini evidence for judges; a live Gemini endpoint invites
+abuse during the two-week judging window. Flip it on locally for your own
+Loom recording with `NEXT_PUBLIC_CHAT_ENABLED=1 GOOGLE_API_KEY=... npm run dev`.
+
 ## 6. Capture demo assets
 
 - Hero screenshot (desktop 1440px): KPI row + dept chart + timeline visible

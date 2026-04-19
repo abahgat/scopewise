@@ -40,11 +40,23 @@ function clientIp(req: NextRequest): string {
 }
 
 export async function POST(req: NextRequest) {
+  if (process.env.NEXT_PUBLIC_CHAT_ENABLED !== '1') {
+    return Response.json(
+      {
+        error:
+          'Chat is disabled on this deployment. See the walkthrough video for examples.',
+        reason: 'chat_disabled',
+      },
+      { status: 503 },
+    );
+  }
+
   if (!process.env.GOOGLE_API_KEY) {
     return Response.json(
       {
         error:
           'GOOGLE_API_KEY not configured. Set it in the environment to enable the ScopeWise chat agent.',
+        reason: 'chat_unconfigured',
       },
       { status: 503 },
     );
