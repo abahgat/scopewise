@@ -126,24 +126,27 @@ CREATE TABLE RAW_TRIPS (
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS ENRICHED_TRIPS;
 CREATE TABLE ENRICHED_TRIPS (
-    trip_id            STRING PRIMARY KEY,
-    employee_id        STRING NOT NULL,
-    employee_name      STRING NOT NULL,
-    department         STRING NOT NULL,
-    home_airport       STRING NOT NULL,
-    origin_iata        STRING NOT NULL,
-    destination_iata   STRING NOT NULL,
-    carrier_iata       STRING NOT NULL,
-    flight_number      STRING NOT NULL,
-    departure_date     DATE   NOT NULL,
-    class_of_service   STRING NOT NULL,
-    booking_channel    STRING NOT NULL,
-    cost_usd           NUMBER(10,2) NOT NULL,
-    purpose            STRING NOT NULL,
-    emissions_kg_co2e  NUMBER(12,3) NOT NULL,
-    emissions_source   STRING NOT NULL,
-    tim_model_version  STRING NOT NULL,
-    enriched_at        TIMESTAMP_NTZ NOT NULL
+    trip_id                    STRING PRIMARY KEY,
+    employee_id                STRING NOT NULL,
+    employee_name              STRING NOT NULL,
+    department                 STRING NOT NULL,
+    home_airport               STRING NOT NULL,
+    origin_iata                STRING NOT NULL,
+    destination_iata           STRING NOT NULL,
+    carrier_iata               STRING NOT NULL,
+    flight_number              STRING NOT NULL,
+    departure_date             DATE   NOT NULL,
+    class_of_service           STRING NOT NULL,
+    booking_channel            STRING NOT NULL,
+    cost_usd                   NUMBER(10,2) NOT NULL,
+    purpose                    STRING NOT NULL,
+    emissions_kg_co2e          NUMBER(12,3) NOT NULL,
+    emissions_source           STRING NOT NULL,
+    tim_model_version          STRING NOT NULL,
+    enriched_at                TIMESTAMP_NTZ NOT NULL,
+    -- Cabin-agnostic baseline from Google TIM `computeTypicalFlightEmissions`.
+    -- Nullable: Google may have no typical data for a given route.
+    typical_emissions_kg_co2e  FLOAT
 );
 
 -- ----------------------------------------------------------------------------
@@ -203,3 +206,39 @@ SELECT
     COUNT(*)               AS flight_count
 FROM ENRICHED_TRIPS
 GROUP BY DATE_TRUNC('month', departure_date), class_of_service;
+
+-- ----------------------------------------------------------------------------
+-- View: V_ROUTE_DELTAS  (actual vs cabin-agnostic typical, per origin-destination)
+--
+-- Only includes routes where at least one row has a non-null
+-- `typical_emissions_kg_co2e` (i.e. Google TIM returned a baseline for it).
+-- `avg_ratio` is the emissions-weighted ratio actual/typical across legs with
+-- typical data; routes with no typical rows are excluded entirely.
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE VIEW V_ROUTE_DELTAS AS
+WITH total AS (
+    SELECT SUM(emissions_kg_co2e) AS company_total FROM ENRICHED_TRIPS
+),
+route_totals AS (
+    SELECT
+        origin_iata      AS origin,
+        destination_iata AS destination,
+        COUNT(*)                                 AS flights,
+        SUM(emissions_kg_co2e)                   AS total_actual_kg,
+        SUM(typical_emissions_kg_co2e)           AS total_typical_kg,
+        COUNT(typical_emissions_kg_co2e)         AS typical_leg_count
+    FROM ENRICHED_TRIPS
+    GROUP BY origin_iata, destination_iata
+)
+SELECT
+    r.origin,
+    r.destination,
+    r.flights,
+    r.total_actual_kg,
+    r.total_typical_kg,
+    r.total_actual_kg / NULLIF(r.total_typical_kg, 0)                     AS avg_ratio,
+    100.0 * r.total_actual_kg / NULLIF(t.company_total, 0)                AS pct_of_total
+FROM route_totals r
+CROSS JOIN total t
+WHERE r.typical_leg_count > 0
+ORDER BY r.total_actual_kg DESC;
