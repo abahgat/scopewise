@@ -50,6 +50,9 @@ data/tim-catalog-validation.log
 # local npm cache (from .npmrc)
 /.npm-cache
 
+# Dev-time screenshots from chrome-devtools MCP inspections
+docs/screenshots/
+
 # WSL/sandbox character devices that live in this directory
 .bash_profile
 .bashrc
