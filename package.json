@@ -1,0 +1,42 @@
+{
+  "name": "scopewise",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agentic Scope 3 flight emissions dashboard — synthetic trips, real TIM emissions",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "data:curate": "tsx scripts/curate-flights.ts",
+    "data:generate": "tsx scripts/generate-trips.ts",
+    "data:enrich": "tsx scripts/enrich-emissions.ts",
+    "data:load": "tsx scripts/bootstrap-snowflake.ts",
+    "data:all": "npm run data:curate && npm run data:generate && npm run data:enrich && npm run data:load",
+    "eval:chat": "tsx scripts/eval-chat.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^1.1.0",
+    "@faker-js/faker": "^9.3.0",
+    "@tremor/react": "^3.18.7",
+    "ai": "^4.1.0",
+    "lucide-react": "^0.469.0",
+    "next": "16.2.4",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "recharts": "^2.15.0",
+    "snowflake-sdk": "^2.0.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/snowflake-sdk": "^1.6.24",
+    "dotenv": "^16.4.7",
+    "tailwindcss": "^4",
+    "tsx": "^4.19.2",
+    "typescript": "^5"
+  }
+}
