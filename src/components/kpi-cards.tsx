@@ -104,6 +104,15 @@ export function KpiCards({ data }: Props) {
 
   const trendPositive = data.trendPct >= 0;
 
+  // Mocked SBTi trajectory: the target sits at 85% of the current total. A
+  // positive delta means we're over the glidepath (bad), negative means under.
+  const SBTI_TARGET_T = data.totalTCO2e * 0.85;
+  const targetDeltaPct =
+    SBTI_TARGET_T > 0
+      ? ((data.totalTCO2e - SBTI_TARGET_T) / SBTI_TARGET_T) * 100
+      : 0;
+  const targetOver = targetDeltaPct > 0;
+
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-14">
       {/* Hero number — massive, serif, with corner brackets & tiny marginalia */}
@@ -124,6 +133,20 @@ export function KpiCards({ data }: Props) {
                 <span className="font-display text-lg italic text-ink-muted">
                   tonnes CO₂e
                 </span>
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.18em]">
+              <span
+                className={`tabular-lining ${
+                  targetOver ? "text-terracotta" : "text-moss"
+                }`}
+              >
+                {targetOver ? "+" : ""}
+                {formatNumber(targetDeltaPct, 1)}% vs SBTi trajectory
+              </span>
+              <span className="text-rule-soft">·</span>
+              <span className="text-ink-faint tabular-lining">
+                target {formatNumber(SBTI_TARGET_T, 1)} tCO₂e
               </span>
             </div>
             <p className="mt-1 max-w-[42ch] font-display text-base italic leading-snug text-ink-muted">
