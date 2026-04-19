@@ -155,6 +155,7 @@ async function putAndCopy(conn: snowflake.Connection) {
         'origin_iata', 'destination_iata', 'carrier_iata', 'flight_number',
         'departure_date', 'class_of_service', 'booking_channel', 'cost_usd', 'purpose',
         'emissions_kg_co2e', 'emissions_source', 'tim_model_version', 'enriched_at',
+        'typical_emissions_kg_co2e',
       ],
     },
   ];

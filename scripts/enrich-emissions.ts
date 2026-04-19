@@ -2,17 +2,25 @@
  * enrich-emissions.ts — enrich every RawTrip with Google TIM emissions.
  *
  * Reads:  data/raw_trips.csv
- * Writes: data/enriched_trips.csv  (EnrichedTrip shape)
+ * Writes: data/enriched_trips.csv  (EnrichedTrip shape, incl. typical baseline)
  *
- * Hard requirement: every row in the output has emissions_source = 'TIM_SPECIFIC'.
- * If any TIM response row returns a non-specific source, the script throws
- * with the offending (carrier, flight_number, date) and exits 1.
+ * Two TIM endpoints are called:
+ *   1. computeScope3FlightEmissions (per-flight, cabin-aware, batched by 1000)
+ *      → emissions_kg_co2e. Hard requirement: every row must have
+ *        `source = 'TIM_SPECIFIC'` or the script fails loudly.
+ *   2. computeTypicalFlightEmissions (per market/route, cabin breakdown)
+ *      → typical_emissions_kg_co2e. Averaged across the four cabin classes
+ *        to produce a single cabin-agnostic baseline. Null when Google has no
+ *        baseline for the market — that is a legitimate "no typical data"
+ *        signal, NOT a fallback for Scope 3.
  *
  * Env:
  *   GOOGLE_API_KEY  required when DRY_RUN=0
- *   DRY_RUN=1       use synthetic formula (distance * class mult * 0.115) but
- *                   still tag rows as TIM_SPECIFIC so the downstream pipeline
- *                   can be verified end-to-end without an API key.
+ *   DRY_RUN=1       skip both TIM calls. Actual emissions use a synthetic
+ *                   formula (distance * class mult * 0.115); typical is
+ *                   synthesized as actual * 0.8. Rows are still tagged
+ *                   TIM_SPECIFIC so the downstream pipeline is verifiable
+ *                   end-to-end without any API credentials.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -22,9 +30,11 @@ import type { CabinClass, EnrichedTrip, RawTrip } from '../src/lib/types';
 const IN_PATH = resolve(process.cwd(), 'data/raw_trips.csv');
 const OUT_PATH = resolve(process.cwd(), 'data/enriched_trips.csv');
 
-const TIM_URL =
-  'https://travelimpactmodel.googleapis.com/v1/flights:computeScope3FlightEmissions';
+const TIM_BASE_URL = 'https://travelimpactmodel.googleapis.com/v1/flights';
+const TIM_URL = `${TIM_BASE_URL}:computeScope3FlightEmissions`;
+const TIM_TYPICAL_URL = `${TIM_BASE_URL}:computeTypicalFlightEmissions`;
 const BATCH_SIZE = 1000;
+const TYPICAL_BATCH_SIZE = 1000; // API caps markets[] at 1000 per request
 const DRY_RUN = process.env.DRY_RUN === '1';
 
 const CLASS_EMISSION_MULT: Record<CabinClass, number> = {
@@ -119,7 +129,8 @@ function splitCsvLine(line: string): string[] {
   return out;
 }
 
-function csvEscape(v: string | number): string {
+function csvEscape(v: string | number | null | undefined): string {
+  if (v === null || v === undefined) return '';
   const s = String(v);
   if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
@@ -136,7 +147,7 @@ function writeCsv<T>(
       columns
         .map((c) => {
           const v = (r as Record<string, unknown>)[c as string];
-          return csvEscape(v as string | number);
+          return csvEscape(v as string | number | null | undefined);
         })
         .join(','),
     )
@@ -187,6 +198,90 @@ interface TimFlightResult {
 interface TimResponse {
   flightEmissions?: TimFlightResult[];
   modelVersion?: { major?: number; minor?: number; patch?: number; dated?: string };
+}
+
+interface TypicalMarketResult {
+  market: { origin: string; destination: string };
+  // When Google has no baseline for a route, the API returns the market with
+  // empty emissionsGramsPerPax ({} or missing fields) — treat as null.
+  emissionsGramsPerPax?: {
+    first?: number;
+    business?: number;
+    premiumEconomy?: number;
+    economy?: number;
+  };
+}
+
+interface TypicalResponse {
+  typicalFlightEmissions?: TypicalMarketResult[];
+}
+
+/**
+ * Cabin-agnostic typical: equal-weight average of the four cabin classes that
+ * Google returns. Missing classes are skipped; if none are present we return
+ * null so downstream can represent "no baseline for this route."
+ */
+function averageTypicalKgPerPax(
+  m: TypicalMarketResult,
+): number | null {
+  const e = m.emissionsGramsPerPax;
+  if (!e) return null;
+  const cabins = [e.economy, e.premiumEconomy, e.business, e.first].filter(
+    (v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0,
+  );
+  if (cabins.length === 0) return null;
+  const avgGrams = cabins.reduce((a, b) => a + b, 0) / cabins.length;
+  return +(avgGrams / 1000).toFixed(3);
+}
+
+function routeKey(origin: string, destination: string): string {
+  return `${origin}-${destination}`;
+}
+
+async function callTimTypical(
+  markets: Array<{ origin: string; destination: string }>,
+): Promise<TypicalResponse> {
+  const apiKey = process.env.GOOGLE_API_KEY;
+  if (!apiKey) throw new Error('GOOGLE_API_KEY not set (required unless DRY_RUN=1)');
+  const res = await fetch(`${TIM_TYPICAL_URL}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ markets }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`TIM typical API ${res.status}: ${text}`);
+  }
+  return (await res.json()) as TypicalResponse;
+}
+
+/**
+ * Call computeTypicalFlightEmissions once per unique route (batched at 1000),
+ * return a map of "ORIGIN-DESTINATION" → typical kg/pax (or null when Google
+ * has no baseline for that market).
+ */
+async function buildRouteTypicalMap(
+  routes: Array<{ origin: string; destination: string }>,
+): Promise<Map<string, number | null>> {
+  const out = new Map<string, number | null>();
+  const batches = chunk(routes, TYPICAL_BATCH_SIZE);
+  // eslint-disable-next-line no-console
+  console.log(
+    `Fetching typical emissions for ${routes.length} unique routes in ${batches.length} batch(es)`,
+  );
+  for (let bi = 0; bi < batches.length; bi++) {
+    const batch = batches[bi];
+    const resp = await callTimTypical(batch);
+    const results = resp.typicalFlightEmissions ?? [];
+    // Seed all routes in this batch with null, then overwrite from results so
+    // any market Google silently drops still appears in the map as null.
+    for (const r of batch) out.set(routeKey(r.origin, r.destination), null);
+    for (const r of results) {
+      const key = routeKey(r.market.origin, r.market.destination);
+      out.set(key, averageTypicalKgPerPax(r));
+    }
+  }
+  return out;
 }
 
 function toTimFlightRequest(t: RawTrip) {
@@ -264,12 +359,16 @@ async function main() {
     // eslint-disable-next-line no-console
     console.log('DRY_RUN=1 — using synthetic formula (TIM_SPECIFIC tag still stamped)');
     for (const trip of rows) {
+      const actual = dryRunEmissionsKg(trip);
       enriched.push({
         ...trip,
-        emissions_kg_co2e: dryRunEmissionsKg(trip),
+        emissions_kg_co2e: actual,
         emissions_source: 'TIM_SPECIFIC',
         tim_model_version: 'dry-run-1.0',
         enriched_at: enrichedAt,
+        // DRY_RUN synthesizes typical as actual * 0.8 so the column is always
+        // populated and the delta pipeline is verifiable without the TIM API.
+        typical_emissions_kg_co2e: +(actual * 0.8).toFixed(2),
       });
     }
   } else {
@@ -318,9 +417,43 @@ async function main() {
           emissions_source: 'TIM_SPECIFIC',
           tim_model_version: modelVersion,
           enriched_at: enrichedAt,
+          // Typical fills in below after the route-level batch call.
+          typical_emissions_kg_co2e: null,
         });
       }
     }
+
+    // ------------------------------------------------------------------
+    // Phase 2: cabin-agnostic typical per unique route.
+    //
+    // computeTypicalFlightEmissions is a separate product (baseline vs
+    // per-flight specific). We average the four cabin classes equally to get
+    // a single "what a representative pax on this route typically emits"
+    // number. The Scope 3 `emissions_source = 'TIM_SPECIFIC'` guarantee is
+    // untouched — typical is a side-channel, never a fallback.
+    // ------------------------------------------------------------------
+    const uniqRoutes = new Map<string, { origin: string; destination: string }>();
+    for (const t of rows) {
+      const k = routeKey(t.origin_iata, t.destination_iata);
+      if (!uniqRoutes.has(k)) {
+        uniqRoutes.set(k, {
+          origin: t.origin_iata,
+          destination: t.destination_iata,
+        });
+      }
+    }
+    const routeTypical = await buildRouteTypicalMap([...uniqRoutes.values()]);
+    let withTypical = 0;
+    for (const e of enriched) {
+      const v = routeTypical.get(routeKey(e.origin_iata, e.destination_iata));
+      e.typical_emissions_kg_co2e = v ?? null;
+      if (e.typical_emissions_kg_co2e !== null) withTypical++;
+    }
+    // eslint-disable-next-line no-console
+    console.log(
+      `Typical baseline attached to ${withTypical}/${enriched.length} rows ` +
+      `(${uniqRoutes.size} unique routes, ${[...routeTypical.values()].filter((v) => v !== null).length} with baseline)`,
+    );
   }
 
   writeCsv<EnrichedTrip>(OUT_PATH, enriched, [
@@ -342,6 +475,7 @@ async function main() {
     'emissions_source',
     'tim_model_version',
     'enriched_at',
+    'typical_emissions_kg_co2e',
   ] as (keyof EnrichedTrip)[]);
 
   // eslint-disable-next-line no-console
