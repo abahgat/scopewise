@@ -1,15 +1,30 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Tailwind v4 default for `dark:` is @media (prefers-color-scheme: dark),
+   which matches the OS/devtools color scheme. Do not override with a class
+   variant unless also adding a ThemeProvider that toggles the .dark class. */
 
 :root {
+  color-scheme: light dark;
   --background: #fafafa;
   --foreground: #18181b;
+  --chart-axis: #71717a;        /* zinc-500 — readable in light mode */
+  --chart-label: #52525b;       /* zinc-600 — a touch stronger for category labels */
+  --chart-grid: rgb(161 161 170 / 0.2);
+  --surface-card: #ffffff;
+  --surface-card-border: rgb(228 228 231);   /* zinc-200 */
 }
 
-.dark {
-  --background: #09090b;
-  --foreground: #f4f4f5;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #09090b;
+    --foreground: #f4f4f5;
+    --chart-axis: #a1a1aa;      /* zinc-400 — AA contrast on near-black */
+    --chart-label: #d4d4d8;     /* zinc-300 — strong category label */
+    --chart-grid: rgb(161 161 170 / 0.15);
+    --surface-card: #18181b;    /* zinc-900 — card pops off bg-zinc-950 */
+    --surface-card-border: rgb(39 39 42);     /* zinc-800 */
+  }
 }
 
 @theme inline {
@@ -17,13 +32,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --background: #09090b;
-    --foreground: #f4f4f5;
-  }
 }
 
 html,
@@ -37,17 +45,29 @@ body {
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Fine-tune recharts tooltips for dark mode */
+/* Recharts tooltip theming — defaults don't adapt to color scheme, so set
+   values that work on both and skew darker for dark mode readability. */
 .recharts-default-tooltip {
-  background-color: rgb(24 24 27 / 0.95) !important;
-  border: 1px solid rgb(63 63 70) !important;
+  background-color: rgb(255 255 255 / 0.98) !important;
+  border: 1px solid rgb(228 228 231) !important;
   border-radius: 0.5rem !important;
-  color: #fafafa !important;
+  color: #18181b !important;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08) !important;
 }
-
 .recharts-tooltip-label {
-  color: #a1a1aa !important;
+  color: #52525b !important;
   font-size: 0.75rem !important;
+}
+@media (prefers-color-scheme: dark) {
+  .recharts-default-tooltip {
+    background-color: rgb(24 24 27 / 0.98) !important;
+    border: 1px solid rgb(63 63 70) !important;
+    color: #fafafa !important;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.5) !important;
+  }
+  .recharts-tooltip-label {
+    color: #a1a1aa !important;
+  }
 }
 
 /* Hide the default number input spinner */

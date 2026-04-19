@@ -88,7 +88,7 @@ export function DepartmentChart({ data }: Props) {
           >
             <XAxis
               type="number"
-              tick={{ fill: "#71717a", fontSize: 11 }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => formatKg(Number(v))}
@@ -96,7 +96,7 @@ export function DepartmentChart({ data }: Props) {
             <YAxis
               type="category"
               dataKey="label"
-              tick={{ fill: "#52525b", fontSize: 12 }}
+              tick={{ fill: "var(--chart-label)", fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               width={96}
@@ -104,7 +104,7 @@ export function DepartmentChart({ data }: Props) {
             <Tooltip cursor={{ fill: "rgb(161 161 170 / 0.1)" }} content={<CustomTooltip />} />
             <Bar dataKey="kg_per_employee" radius={[0, 6, 6, 0]} barSize={22}>
               {chartData.map((_, i) => (
-                <Cell key={i} fill={i < 2 ? "#047857" : "#10b981"} />
+                <Cell key={i} fill={i < 2 ? "#10b981" : "#34d399"} />
               ))}
             </Bar>
           </BarChart>

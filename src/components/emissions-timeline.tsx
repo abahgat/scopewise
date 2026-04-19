@@ -130,19 +130,19 @@ export function EmissionsTimeline({ data }: Props) {
               )}
             </defs>
             <CartesianGrid
-              stroke="rgb(161 161 170 / 0.15)"
+              stroke="var(--chart-grid)"
               strokeDasharray="3 3"
               vertical={false}
             />
             <XAxis
               dataKey="month"
-              tick={{ fill: "#71717a", fontSize: 11 }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={formatMonth}
             />
             <YAxis
-              tick={{ fill: "#71717a", fontSize: 11 }}
+              tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v) => formatKg(Number(v))}
