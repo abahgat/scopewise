@@ -44,6 +44,7 @@ next-env.d.ts
 # data artifacts (regenerable from real_flights.json)
 data/raw_trips.csv
 data/enriched_trips.csv
+data/employees.csv
 data/tim-catalog-validation.log
 
 # local npm cache (from .npmrc)

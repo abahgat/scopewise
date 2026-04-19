@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   title: "ScopeWise — Scope 3 flight emissions, powered by Google TIM",
   description:
     "Agentic Scope 3 Category 6 emissions dashboard — synthetic corporate trips, real emissions from Google's Travel Impact Model.",
+  openGraph: {
+    title: "ScopeWise — Scope 3 flight emissions, powered by Google TIM",
+    description:
+      "Synthetic corporate trips, real emissions. An agentic dashboard for business-travel carbon reporting.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -28,7 +34,9 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
+        {children}
+      </body>
     </html>
   );
 }
