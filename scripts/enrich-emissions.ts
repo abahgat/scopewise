@@ -15,7 +15,8 @@
  *        signal, NOT a fallback for Scope 3.
  *
  * Env:
- *   GOOGLE_API_KEY  required when DRY_RUN=0
+ *   TRAVEL_IMPACT_MODEL_API_KEY  required when DRY_RUN=0 (TIM is partner-gated; the
+ *                                key is distinct from GOOGLE_API_KEY used for Gemini).
  *   DRY_RUN=1       skip both TIM calls. Actual emissions use a synthetic
  *                   formula (distance * class mult * 0.115); typical is
  *                   synthesized as actual * 0.8. Rows are still tagged
@@ -241,8 +242,8 @@ function routeKey(origin: string, destination: string): string {
 async function callTimTypical(
   markets: Array<{ origin: string; destination: string }>,
 ): Promise<TypicalResponse> {
-  const apiKey = process.env.GOOGLE_API_KEY;
-  if (!apiKey) throw new Error('GOOGLE_API_KEY not set (required unless DRY_RUN=1)');
+  const apiKey = process.env.TRAVEL_IMPACT_MODEL_API_KEY;
+  if (!apiKey) throw new Error('TRAVEL_IMPACT_MODEL_API_KEY not set (required unless DRY_RUN=1)');
   const res = await fetch(`${TIM_TYPICAL_URL}?key=${apiKey}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -296,8 +297,8 @@ function toTimFlightRequest(t: RawTrip) {
 }
 
 async function callTim(batch: RawTrip[]): Promise<TimResponse> {
-  const apiKey = process.env.GOOGLE_API_KEY;
-  if (!apiKey) throw new Error('GOOGLE_API_KEY not set (required unless DRY_RUN=1)');
+  const apiKey = process.env.TRAVEL_IMPACT_MODEL_API_KEY;
+  if (!apiKey) throw new Error('TRAVEL_IMPACT_MODEL_API_KEY not set (required unless DRY_RUN=1)');
   const body = { flights: batch.map(toTimFlightRequest) };
   const res = await fetch(`${TIM_URL}?key=${apiKey}`, {
     method: 'POST',

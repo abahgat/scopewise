@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   }
 
   const result = streamText({
-    model: google('gemini-2.0-flash-exp'),
+    model: google('gemini-2.5-flash'),
     system: SYSTEM_PROMPT,
     messages,
     tools,
