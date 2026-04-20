@@ -4,9 +4,9 @@
  * ScopeWise v2 — operational control center.
  *
  * Content hierarchy (from top):
- *   Masthead · Standfirst (one-line lede) · Filter strip (sticky)
- *   § Opportunities  · § Headline figures  · § Where the emissions concentrate
- *   § Baseline comparison  · § Heaviest routes  · Colophon
+ *   Masthead · Filter strip (sticky)
+ *   § Summary tiles (KPIs)  · § Opportunities  · § Distribution (charts)
+ *   § Baseline comparison (table)  · § Heaviest routes (table)  · Footer
  *
  * Data flow:
  *   - Fetch the raw `fixtureTrips` snapshot once via the mock helpers. (When
@@ -222,6 +222,29 @@ function deriveRouteDeltas(trips: EnrichedTrip[]): RouteDelta[] {
     .sort((a, b) => b.avg_ratio - a.avg_ratio);
 }
 
+/** Quiet subhead used to separate dashboard sections. Hierarchy comes from
+ *  weight + eyebrow + hairline rule, not type size. */
+function SectionLabel({
+  label,
+  meta,
+}: {
+  label: string;
+  meta?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-4 flex items-baseline justify-between gap-4 border-b border-rule-soft pb-2">
+      <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-ink">
+        {label}
+      </h2>
+      {meta && (
+        <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-faint">
+          {meta}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Inner content — needs the filters context to be present. */
 function Dashboard({
   fetched,
@@ -246,193 +269,158 @@ function Dashboard({
     };
   }, [filteredTrips]);
 
+  const travellers = filteredTrips
+    ? new Set(filteredTrips.map((t) => t.employee_id)).size
+    : null;
+  const legsInView = filteredTrips?.length ?? null;
+
   return (
     <>
       <SiteHeader />
-
-      {/* Filter strip — sticky under the masthead */}
       <FilterStrip />
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 pb-24 pt-8 sm:px-10 lg:px-14">
-        {/* ==========================================================================
-            Standfirst — condensed operator lede
-           ========================================================================== */}
-        <section className="reveal grid grid-cols-1 gap-10 pb-10 lg:grid-cols-[minmax(0,0.35fr)_minmax(0,1fr)] lg:gap-16">
-          <aside className="flex flex-col gap-3">
-            <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-moss">
-              Control Centre · Scope 3 · Cat. 6
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-5 pb-20 pt-5 sm:px-8 lg:px-12">
+        {/* Meta strip — dataset provenance in one line */}
+        <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-rule-soft pb-3 font-mono text-[10.5px] tabular-lining text-ink-faint">
+          <span className="uppercase tracking-[0.16em] text-ink-muted">
+            Scope 3 · Cat. 6
+          </span>
+          <span className="text-rule-soft">/</span>
+          <span>
+            <span className="uppercase tracking-[0.14em]">Window</span>{" "}
+            <span className="text-ink-muted">Oct 2024 – Mar 2026</span>
+          </span>
+          <span className="text-rule-soft">/</span>
+          <span>
+            <span className="uppercase tracking-[0.14em]">Legs</span>{" "}
+            <span className="text-ink-muted">
+              {legsInView !== null ? legsInView.toLocaleString() : "…"}
             </span>
-            <div className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
-              <span>Reporting window</span>
-              <span className="text-ink-muted tabular-lining">Oct 2024 — Mar 2026</span>
-            </div>
-            <div className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
-              <span>Methodology</span>
-              <span className="text-ink-muted">computeScope3FlightEmissions</span>
-            </div>
-            {fetched.usingFallback && (
-              <div className="mt-2 border-l-2 border-terracotta bg-paper-soft px-2.5 py-2 font-mono text-[10px] uppercase tracking-wider text-terracotta">
-                Fixture data · live API unreachable
-              </div>
+            {fetched.trips && legsInView !== fetched.trips.length && (
+              <span className="text-ink-faint">
+                {" "}
+                / {fetched.trips.length.toLocaleString()}
+              </span>
             )}
-          </aside>
-
-          <div>
-            <h1 className="font-display text-[clamp(2rem,4vw,3.25rem)] leading-[1.04] tracking-tight text-ink">
-              <span className="italic text-moss">Four interventions</span>, ranked by
-              impact, across a ledger of {fetched.trips?.length.toLocaleString() ?? "…"} flight legs.
-            </h1>
-            <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-faint">
-              <span>
-                {filteredTrips
-                  ? `${filteredTrips.length.toLocaleString()} legs in view`
-                  : "…"}
-              </span>
-              <span className="text-rule-soft">·</span>
-              <span>
-                {filteredTrips
-                  ? `${new Set(filteredTrips.map((t) => t.employee_id)).size} travellers`
-                  : "…"}
-              </span>
-              <span className="text-rule-soft">·</span>
-              <span>TIM_SPECIFIC · no fallbacks</span>
-            </div>
-          </div>
-        </section>
-
-        <div className="rule-double-top" />
-
-        {/* ==========================================================================
-            § Opportunities — insights-first, the lead block
-           ========================================================================== */}
-        <section className="py-12">
-          <header className="mb-8 flex items-baseline gap-4">
-            <span className="font-display text-3xl italic text-terracotta">§ I</span>
-            <h2 className="font-display text-2xl text-ink">Opportunities</h2>
-            <span className="h-px flex-1 bg-rule" />
-            <span className="hidden font-display text-sm italic text-ink-muted sm:inline">
-              ranked by estimated tCO₂e recoverable
+          </span>
+          <span className="text-rule-soft">/</span>
+          <span>
+            <span className="uppercase tracking-[0.14em]">Travellers</span>{" "}
+            <span className="text-ink-muted">
+              {travellers !== null ? travellers.toLocaleString() : "…"}
             </span>
-          </header>
-          <div className="reveal reveal-1">
-            <InsightsPanel data={fetched.insights} />
-          </div>
-        </section>
-
-        <div className="rule-top" />
+          </span>
+          <span className="text-rule-soft">/</span>
+          <span>
+            <span className="uppercase tracking-[0.14em]">Source</span>{" "}
+            <span className="text-ink-muted">TIM_SPECIFIC</span>
+          </span>
+          {fetched.usingFallback && (
+            <>
+              <span className="text-rule-soft">/</span>
+              <span className="uppercase tracking-[0.14em] text-terracotta">
+                Fixture · live API unreachable
+              </span>
+            </>
+          )}
+        </div>
 
         {/* ==========================================================================
-            § Headline figures
+            § Summary tiles — dense row of number-first cells
            ========================================================================== */}
-        <section className="py-12">
-          <header className="mb-8 flex items-baseline gap-4">
-            <span className="font-display text-3xl italic text-terracotta">§ II</span>
-            <h2 className="font-display text-2xl text-ink">Headline figures</h2>
-            <span className="h-px flex-1 bg-rule" />
-          </header>
+        <section className="reveal mb-8">
           <KpiCards data={derived?.kpis ?? null} />
         </section>
 
-        <div className="rule-top" />
-
         {/* ==========================================================================
-            § Where the emissions concentrate — charts respect filters
+            § Opportunities + Distribution charts — two-column dense block
            ========================================================================== */}
-        <section className="py-12">
-          <header className="mb-8 flex items-baseline gap-4">
-            <span className="font-display text-3xl italic text-terracotta">§ III</span>
-            <h2 className="font-display text-2xl text-ink">
-              Where the emissions concentrate
-            </h2>
-            <span className="h-px flex-1 bg-rule" />
-          </header>
-
-          <div className="reveal reveal-3 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-5">
+        <section className="reveal reveal-1 mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-7">
+            <SectionLabel
+              label="Opportunities"
+              meta="ranked by est. tCO₂e recoverable"
+            />
+            <InsightsPanel data={fetched.insights} />
+          </div>
+          <div className="flex flex-col gap-6 lg:col-span-5">
+            <div>
+              <SectionLabel label="Per-employee by department" meta="kg CO₂e" />
               <DepartmentChart data={derived?.departments ?? null} />
             </div>
-            <div className="lg:col-span-7">
-              <EmissionsTimeline data={derived?.timeseries ?? null} />
+          </div>
+        </section>
+
+        {/* ==========================================================================
+            § Timeline — full-width stacked area
+           ========================================================================== */}
+        <section className="reveal reveal-2 mb-8">
+          <SectionLabel
+            label="Emissions over time"
+            meta="monthly kg CO₂e, stacked by cabin"
+          />
+          <EmissionsTimeline data={derived?.timeseries ?? null} />
+        </section>
+
+        {/* ==========================================================================
+            § Tables — baseline + heaviest routes, stacked
+           ========================================================================== */}
+        <section className="reveal reveal-3 mb-8">
+          <SectionLabel
+            label="Baseline comparison"
+            meta="actual vs typical, by route"
+          />
+          <RouteDeltasTable data={derived?.routeDeltas ?? null} />
+        </section>
+
+        <section className="reveal reveal-4 mb-8">
+          <SectionLabel
+            label="Heaviest routes"
+            meta="total emissions, sortable"
+          />
+          <TopRoutesTable data={derived?.topRoutes ?? null} />
+        </section>
+
+        {/* ==========================================================================
+            Footer — quiet provenance line
+           ========================================================================== */}
+        <footer className="mt-12 grid grid-cols-1 gap-4 border-t border-rule-soft pt-4 font-mono text-[10.5px] leading-relaxed text-ink-faint sm:grid-cols-3">
+          <div>
+            <span className="uppercase tracking-[0.16em] text-ink-muted">
+              Methodology
+            </span>
+            <div className="mt-1">
+              Every figure from{" "}
+              <span className="text-ink">computeScope3FlightEmissions</span>,
+              source <span className="text-ink">TIM_SPECIFIC</span>, no
+              fallbacks.
             </div>
           </div>
-        </section>
-
-        <div className="rule-top" />
-
-        {/* ==========================================================================
-            § Baseline comparison — actual vs typical
-           ========================================================================== */}
-        <section className="py-12">
-          <header className="mb-8 flex items-baseline gap-4">
-            <span className="font-display text-3xl italic text-terracotta">§ IV</span>
-            <h2 className="font-display text-2xl text-ink">Baseline comparison</h2>
-            <span className="h-px flex-1 bg-rule" />
-          </header>
-          <div className="reveal reveal-4">
-            <RouteDeltasTable data={derived?.routeDeltas ?? null} />
-          </div>
-        </section>
-
-        <div className="rule-top" />
-
-        {/* ==========================================================================
-            § Heaviest routes
-           ========================================================================== */}
-        <section className="py-12">
-          <header className="mb-8 flex items-baseline gap-4">
-            <span className="font-display text-3xl italic text-terracotta">§ V</span>
-            <h2 className="font-display text-2xl text-ink">The heaviest routes</h2>
-            <span className="h-px flex-1 bg-rule" />
-          </header>
-          <div className="reveal reveal-5">
-            <TopRoutesTable data={derived?.topRoutes ?? null} />
-          </div>
-        </section>
-
-        <div className="rule-double-top" />
-
-        {/* ==========================================================================
-            Colophon — provenance & sources (unchanged)
-           ========================================================================== */}
-        <footer className="grid grid-cols-1 gap-10 pt-12 text-[11px] leading-relaxed text-ink-muted sm:grid-cols-3">
           <div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
-              Colophon
-            </span>
-            <p className="mt-2 font-display text-sm italic text-ink-muted">
-              Set in <span className="not-italic text-ink">Instrument Serif</span>,{" "}
-              <span className="not-italic text-ink">Geist</span>, and{" "}
-              <span className="not-italic text-ink">JetBrains Mono</span>. Published as part
-              of the DEV.to Weekend Challenge, Earth Day edition, 2026.
-            </p>
-          </div>
-          <div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+            <span className="uppercase tracking-[0.16em] text-ink-muted">
               Sources
             </span>
-            <ul className="mt-2 space-y-1 font-mono text-[11px] leading-normal">
-              <li>
-                <a
-                  href="https://developers.google.com/travel/impact-model"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="border-b border-rule-soft text-ink hover:border-ink"
-                >
-                  Google TIM v1 · computeScope3FlightEmissions
-                </a>
-              </li>
-              <li className="text-ink-muted">Snowflake · COMPUTE_WH / SCOPEWISE.PUBLIC</li>
-              <li className="text-ink-muted">Gemini 2.0 Flash · Vercel AI SDK</li>
-            </ul>
+            <div className="mt-1 space-y-0.5">
+              <a
+                href="https://developers.google.com/travel/impact-model"
+                target="_blank"
+                rel="noreferrer"
+                className="block border-b border-rule-soft text-ink hover:border-ink"
+              >
+                Google TIM v1
+              </a>
+              <span>Snowflake · COMPUTE_WH / SCOPEWISE.PUBLIC</span>
+              <span>Gemini 2.0 Flash · Vercel AI SDK</span>
+            </div>
           </div>
           <div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
+            <span className="uppercase tracking-[0.16em] text-ink-muted">
               Note
             </span>
-            <p className="mt-2 font-display text-sm italic text-ink-muted">
-              Employee identities and trip bookings are generated with a fixed seed.
-              Emissions numbers are authoritative.
-            </p>
+            <div className="mt-1">
+              Employee identities and trip bookings are generated with a fixed
+              seed. Emissions numbers are authoritative.
+            </div>
           </div>
         </footer>
       </main>

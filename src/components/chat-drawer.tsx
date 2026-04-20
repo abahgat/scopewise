@@ -130,15 +130,15 @@ export function ChatDrawer() {
 
   return (
     <>
-      {/* Floating correspondence affordance — editorial button */}
+      {/* Floating ask button — quiet pill, matches dashboard surface */}
       <button
         type="button"
-        aria-label="Inquire"
+        aria-label="Ask"
         onClick={() => setOpen(true)}
-        className="group fixed bottom-8 right-6 z-40 flex items-center gap-2.5 border border-ink bg-ink px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-paper shadow-[3px_3px_0_var(--rule-soft)] transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0_var(--rule-soft)] sm:right-10"
+        className="group fixed bottom-6 right-6 z-40 flex items-center gap-2 border border-ink/80 bg-ink px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-paper transition hover:bg-moss hover:border-moss"
       >
         <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Inquire</span>
+        <span>Ask</span>
       </button>
 
       {/* Backdrop */}

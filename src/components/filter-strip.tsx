@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Sticky-below-masthead filter strip. Editorial pill chips, hairline borders,
- * matches the cream-ink palette. Controls feed into DashboardFiltersContext
- * and thus re-derive every downstream aggregation client-side.
+ * Sticky-below-masthead filter strip. Quiet chips, hairline borders. Controls
+ * feed into DashboardFiltersContext and thus re-derive every downstream
+ * aggregation client-side.
  */
 
 import {
@@ -23,10 +23,10 @@ const DEPTS: Department[] = [
 
 const DEPT_LABELS: Record<Department, string> = {
   SALES: "Sales",
-  ENGINEERING: "Engineering",
-  EXEC: "Executive",
+  ENGINEERING: "Eng",
+  EXEC: "Exec",
   MARKETING: "Marketing",
-  OPERATIONS: "Operations",
+  OPERATIONS: "Ops",
   FINANCE: "Finance",
 };
 
@@ -62,14 +62,31 @@ function Chip({
       type="button"
       onClick={onClick}
       title={title}
-      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition ${
+      className={`inline-flex h-6 items-center px-2 font-mono text-[10.5px] tabular-lining transition ${
         active
-          ? "border-ink bg-ink text-paper"
-          : "border-rule-soft bg-paper text-ink-muted hover:border-ink hover:text-ink"
+          ? "bg-ink text-paper"
+          : "border border-rule-soft bg-paper text-ink-muted hover:border-ink hover:text-ink"
       }`}
     >
       {children}
     </button>
+  );
+}
+
+function FilterGroup({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-faint">
+        {label}
+      </span>
+      <div className="flex flex-wrap items-center gap-1">{children}</div>
+    </div>
   );
 }
 
@@ -84,18 +101,9 @@ export function FilterStrip() {
   } = useDashboardFilters();
 
   return (
-    <div className="sticky top-[64px] z-20 -mx-6 mb-0 border-y border-rule-soft bg-paper/95 px-6 py-3 backdrop-blur-sm sm:-mx-10 sm:px-10 lg:-mx-14 lg:px-14">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        {/* Label */}
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">
-          Filter
-        </span>
-
-        {/* Department pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-ink-faint sm:inline">
-            Dept
-          </span>
+    <div className="sticky top-12 z-20 border-b border-rule-soft bg-paper/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2 sm:px-8 lg:px-12">
+        <FilterGroup label="Dept">
           {DEPTS.map((d) => (
             <Chip
               key={d}
@@ -105,13 +113,21 @@ export function FilterStrip() {
               {DEPT_LABELS[d]}
             </Chip>
           ))}
-        </div>
+        </FilterGroup>
 
-        {/* Date range segmented */}
-        <div className="flex items-center gap-1.5">
-          <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-ink-faint sm:inline">
-            Window
-          </span>
+        <FilterGroup label="Cabin">
+          {CABINS.map((c) => (
+            <Chip
+              key={c}
+              active={state.cabins.has(c)}
+              onClick={() => toggleCabin(c)}
+            >
+              {CABIN_LABELS[c]}
+            </Chip>
+          ))}
+        </FilterGroup>
+
+        <FilterGroup label="Window">
           <div className="inline-flex border border-rule-soft">
             {DATE_PRESETS.map((p, i) => {
               const active = state.dateRange === p.key;
@@ -120,7 +136,7 @@ export function FilterStrip() {
                   key={p.key}
                   type="button"
                   onClick={() => setDateRange(p.key)}
-                  className={`px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition ${
+                  className={`h-6 px-2 font-mono text-[10.5px] tabular-lining transition ${
                     i > 0 ? "border-l border-rule-soft" : ""
                   } ${
                     active
@@ -133,40 +149,23 @@ export function FilterStrip() {
               );
             })}
           </div>
-        </div>
+        </FilterGroup>
 
-        {/* Cabin pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-ink-faint sm:inline">
-            Cabin
-          </span>
-          {CABINS.map((c) => (
-            <Chip
-              key={c}
-              active={state.cabins.has(c)}
-              onClick={() => toggleCabin(c)}
-            >
-              {CABIN_LABELS[c]}
-            </Chip>
-          ))}
-        </div>
-
-        {/* Spacer + status */}
-        <div className="ml-auto flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.22em]">
+        <div className="ml-auto flex items-center gap-3 font-mono text-[10.5px] tabular-lining">
           <span
             className={
-              activeCount > 0 ? "text-terracotta tabular-lining" : "text-ink-faint"
+              activeCount > 0 ? "text-ink" : "text-ink-faint"
             }
           >
             {activeCount === 0
               ? "No filters"
-              : `${activeCount} filter${activeCount === 1 ? "" : "s"} active`}
+              : `${activeCount} active`}
           </span>
           <button
             type="button"
             onClick={reset}
             disabled={activeCount === 0}
-            className="border-b border-dotted border-rule-soft text-ink-muted transition hover:border-ink hover:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:border-rule-soft disabled:hover:text-ink-muted"
+            className="text-ink-muted underline decoration-rule-soft underline-offset-2 transition hover:text-ink hover:decoration-ink disabled:cursor-default disabled:text-ink-faint disabled:no-underline"
           >
             Reset
           </button>
