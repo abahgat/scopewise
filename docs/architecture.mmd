@@ -4,12 +4,14 @@ graph LR
   Catalog --> Gen[generate-trips.ts]
   Gen -->|2000 rows| Raw[raw_trips.csv]
   Raw --> Enrich[enrich-emissions.ts]
-  Enrich -->|computeScope3FlightEmissions| TIM2[Google TIM API]
+  Enrich -->|computeScope3FlightEmissions<br/>per-trip, TIM_SPECIFIC| TIM2[Google TIM API]
+  Enrich -->|computeTypicalFlightEmissions<br/>1 batch per 271 routes| TIM3[Google TIM API]
   TIM2 --> Enrich
-  Enrich -->|TIM_SPECIFIC only<br/>or fail| Loaded[Snowflake<br/>ENRICHED_TRIPS]
-  Loaded --> Views[V_EXEC_SUMMARY<br/>V_DEPT_EMISSIONS_MONTHLY<br/>V_TOP_ROUTES<br/>V_CLASS_BREAKDOWN_MONTHLY]
-  Views --> API[Next.js API routes]
-  API --> Dashboard[Tremor + Recharts dashboard]
+  TIM3 --> Enrich
+  Enrich -->|actual + typical per row| Loaded[Snowflake<br/>ENRICHED_TRIPS]
+  Loaded --> Views[V_EXEC_SUMMARY<br/>V_DEPT_EMISSIONS_MONTHLY<br/>V_TOP_ROUTES<br/>V_CLASS_BREAKDOWN_MONTHLY<br/>V_ROUTE_DELTAS]
+  Views --> API[Next.js API routes<br/>/insights · /route-deltas<br/>/flight-deltas · /top-routes · …]
+  API --> Dashboard[Control-center UI<br/>Opportunities · Baseline comparison<br/>Filter strip · editorial masthead]
   API --> Chat[Gemini 2.0 Flash<br/>Vercel AI SDK]
-  Chat -.tool calls.-> Tools[run_sql / get_top_routes<br/>get_department_breakdown<br/>compare_to_benchmark<br/>explain_chart]
+  Chat -.tool calls.-> Tools[run_sql · get_top_routes<br/>get_department_breakdown<br/>compare_to_benchmark<br/>explain_chart · get_insights]
   Tools --> Views
