@@ -181,18 +181,25 @@ function chunk<T>(arr: T[], n: number): T[][] {
   return out;
 }
 
+/**
+ * Scope3 response shape: the echoed request flight is nested under `.flight`
+ * and emissions are scalars (the request's `cabinClass` picked the cell for
+ * us — no per-cabin breakdown like the non-Scope3 endpoint).
+ */
+interface Scope3FlightEcho {
+  origin?: string;
+  destination?: string;
+  carrierCode?: string;
+  flightNumber?: number;
+  cabinClass?: string;
+  departureDate?: { year: number; month: number; day: number };
+}
+
 interface TimFlightResult {
-  origin: string;
-  destination: string;
-  operatingCarrierCode: string;
-  flightNumber: number;
-  departureDate: { year: number; month: number; day: number };
-  emissionsGramsPerPax?: {
-    first?: number;
-    business?: number;
-    premiumEconomy?: number;
-    economy?: number;
-  };
+  flight: Scope3FlightEcho;
+  wtwEmissionsGramsPerPax?: string;
+  ttwEmissionsGramsPerPax?: string;
+  wttEmissionsGramsPerPax?: string;
   source?: string;
 }
 
@@ -290,9 +297,10 @@ function toTimFlightRequest(t: RawTrip) {
   return {
     origin: t.origin_iata,
     destination: t.destination_iata,
-    operatingCarrierCode: t.carrier_iata,
+    carrierCode: t.carrier_iata,
     flightNumber: parseInt(t.flight_number, 10),
     departureDate: { year, month, day },
+    cabinClass: t.class_of_service,
   };
 }
 
@@ -320,19 +328,15 @@ function modelVersionString(v: TimResponse['modelVersion']): string {
 
 function pickEmissionKg(
   result: TimFlightResult,
-  cabin: CabinClass,
+  _cabin: CabinClass,
 ): number | undefined {
-  const e = result.emissionsGramsPerPax;
-  if (!e) return undefined;
-  const grams =
-    cabin === 'FIRST'
-      ? e.first
-      : cabin === 'BUSINESS'
-        ? e.business
-        : cabin === 'PREMIUM_ECONOMY'
-          ? e.premiumEconomy
-          : e.economy;
-  if (grams === undefined) return undefined;
+  // Scope3 returns scalar WTW grams/pax — cabin was already applied in the
+  // request so we don't need to pick a cell. WTW (well-to-wake) is the right
+  // full-lifecycle number for Scope 3 reporting.
+  const raw = result.wtwEmissionsGramsPerPax;
+  if (raw === undefined || raw === null) return undefined;
+  const grams = Number(raw);
+  if (!Number.isFinite(grams)) return undefined;
   return grams / 1000;
 }
 
@@ -359,23 +363,28 @@ async function main() {
   if (DRY_RUN) {
     // eslint-disable-next-line no-console
     console.log('DRY_RUN=1 — using synthetic formula (TIM_SPECIFIC tag still stamped)');
+    // Typical is cabin-agnostic per TIM semantics. Synthesize it by recomputing
+    // emissions as if the trip flew ECONOMY, so ratios reflect cabin choice:
+    // ECONOMY ≈ 1.0, PREMIUM_ECONOMY ≈ 1.5, BUSINESS ≈ 2.6, FIRST ≈ 4.2.
     for (const trip of rows) {
       const actual = dryRunEmissionsKg(trip);
+      const typical = dryRunEmissionsKg({ ...trip, class_of_service: 'ECONOMY' });
       enriched.push({
         ...trip,
         emissions_kg_co2e: actual,
         emissions_source: 'TIM_SPECIFIC',
         tim_model_version: 'dry-run-1.0',
         enriched_at: enrichedAt,
-        // DRY_RUN synthesizes typical as actual * 0.8 so the column is always
-        // populated and the delta pipeline is verifiable without the TIM API.
-        typical_emissions_kg_co2e: +(actual * 0.8).toFixed(2),
+        typical_emissions_kg_co2e: +typical.toFixed(2),
       });
     }
   } else {
     const batches = chunk(rows, BATCH_SIZE);
     // eslint-disable-next-line no-console
     console.log(`Dispatching ${batches.length} batch(es) of up to ${BATCH_SIZE} to TIM`);
+
+    let droppedFallback = 0;
+    let droppedNoEmissions = 0;
 
     for (let bi = 0; bi < batches.length; bi++) {
       const batch = batches[bi];
@@ -393,24 +402,27 @@ async function main() {
       for (let i = 0; i < batch.length; i++) {
         const trip = batch[i];
         const r = results[i];
+        const f = r.flight;
         if (
-          r.operatingCarrierCode !== trip.carrier_iata ||
-          String(r.flightNumber) !== trip.flight_number
+          f.carrierCode !== trip.carrier_iata ||
+          String(f.flightNumber) !== trip.flight_number
         ) {
           throw new Error(
-            `TIM result order mismatch at index ${i}: expected ${trip.carrier_iata}${trip.flight_number} got ${r.operatingCarrierCode}${r.flightNumber}`,
+            `TIM result order mismatch at index ${i}: expected ${trip.carrier_iata}${trip.flight_number} got ${f.carrierCode}${f.flightNumber}`,
           );
         }
-        if (r.source !== 'TIM_SPECIFIC') {
-          throw new Error(
-            `FALLBACK: ${trip.carrier_iata}${trip.flight_number} ${trip.origin_iata}-${trip.destination_iata} ${trip.departure_date} returned source=${r.source ?? 'UNKNOWN'}`,
-          );
+        // Scope3 marks flight-specific results as TIM_EMISSIONS. Anything else
+        // (TYPICAL_FLIGHT_EMISSIONS, TIM_MODELED, etc.) means Google fell back
+        // off the per-flight catalog for this market/date. Drop those rows so
+        // the fixture only contains flights with real per-flight TIM data.
+        if (r.source !== 'TIM_EMISSIONS') {
+          droppedFallback++;
+          continue;
         }
         const kg = pickEmissionKg(r, trip.class_of_service);
         if (kg === undefined) {
-          throw new Error(
-            `Missing emissions for cabin ${trip.class_of_service} on ${trip.carrier_iata}${trip.flight_number} ${trip.departure_date}`,
-          );
+          droppedNoEmissions++;
+          continue;
         }
         enriched.push({
           ...trip,
@@ -423,6 +435,12 @@ async function main() {
         });
       }
     }
+
+    // eslint-disable-next-line no-console
+    console.log(
+      `Kept ${enriched.length}/${rows.length} rows with TIM_EMISSIONS ` +
+      `(dropped ${droppedFallback} fallback, ${droppedNoEmissions} missing-emissions)`,
+    );
 
     // ------------------------------------------------------------------
     // Phase 2: cabin-agnostic typical per unique route.
