@@ -65,7 +65,7 @@ function Tile({
     : "text-ink-faint";
 
   return (
-    <div className="flex flex-col justify-between gap-3 px-5 py-4 first:pl-0 lg:border-l lg:border-rule-soft lg:first:border-l-0">
+    <div className="flex flex-col justify-between gap-3 px-5 py-4 lg:border-l lg:border-rule-soft lg:first:border-l-0">
       <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-faint">
         {label}
       </span>
